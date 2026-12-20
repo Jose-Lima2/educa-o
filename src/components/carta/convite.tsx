@@ -53,12 +53,13 @@ export function LinkGerado({ link, nome }: { link: string; nome?: string }) {
 
 type Escola = { id: string; nome: string }
 
-export function ConviteDialog({ aberto, onFechar, papeis, municipio, escolas = [] }: {
+export function ConviteDialog({ aberto, onFechar, papeis, municipio, escolas = [], escolaId }: {
   aberto: boolean
   onFechar: () => void
   papeis: Papel[]
   municipio?: { id: string; nome: string } // só o dono escolhe o município
   escolas?: Escola[]
+  escolaId?: string // já vem com a escola escolhida (botão Criar acesso)
 }) {
   const qc = useQueryClient()
   const [papel, setPapel] = useState<Papel>(papeis[0]!)
@@ -75,6 +76,7 @@ export function ConviteDialog({ aberto, onFechar, papeis, municipio, escolas = [
       const url = await chamarConvites({ ...f, papel, municipio_id: municipio?.id })
       setLink({ url, nome: String(f.nome) })
       await qc.invalidateQueries({ queryKey: ['membros'] })
+      await qc.invalidateQueries({ queryKey: ['contatos'] })
     } catch (err) {
       setErro((err as Error).message)
     } finally {
@@ -114,7 +116,7 @@ export function ConviteDialog({ aberto, onFechar, papeis, municipio, escolas = [
             )}
             {papel === 'diretor' && (
               <Campo rotulo="Escola" dica={escolas.length ? undefined : 'Cadastre a escola primeiro, na aba Escolas.'}>
-                <Seletor name="escola_id" required>
+                <Seletor name="escola_id" required defaultValue={escolaId ?? ''}>
                   <option value="">Escolha a escola</option>
                   {escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
                 </Seletor>

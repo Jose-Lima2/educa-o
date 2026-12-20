@@ -77,6 +77,7 @@ const router = createBrowserRouter([
       { path: '/escola/comunicados', lazy: pagina(() => import('./routes/paginas/comunicados')) },
       { path: '/escola/plano', lazy: pagina(() => import('./routes/paginas/plano')) },
       { path: '/escola/contatos', lazy: pagina(() => import('./routes/paginas/contatos')) },
+      { path: '/anos-iniciais/equipe', lazy: pagina(() => import('./routes/paginas/equipe')) },
       { path: '/anos-iniciais/selo', lazy: pagina(() => import('./routes/paginas/selo')) },
       { path: '/escola/selo', lazy: pagina(() => import('./routes/paginas/selo')) },
       { path: '/configuracoes', lazy: pagina(() => import('./routes/paginas/configuracoes')) },

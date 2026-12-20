@@ -1,6 +1,7 @@
 // Convites: cria o acesso de alguém e devolve um link para definir a senha.
 // Roda no servidor com a chave secreta (nunca vai para o navegador).
-// Regras: dono convida gestão (gerente/secretário); gerente convida coordenação e direção do próprio município.
+// Regras: dono convida gestão (gerente/secretário); gerente convida coordenação e direção do próprio município;
+// coordenador convida a direção das escolas do seu segmento.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -11,7 +12,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 const ORIGENS = (Deno.env.get('ORIGENS_PERMITIDAS') ?? 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174')
   .split(',').map((o) => o.trim())
 
-const PODE_CONVIDAR: Record<string, string[]> = { dono: ['gerente', 'secretario'], gerente: ['coordenador', 'diretor'] }
+const PODE_CONVIDAR: Record<string, string[]> = { dono: ['gerente', 'secretario'], gerente: ['coordenador', 'diretor'], coordenador: ['diretor'] }
 
 Deno.serve(async (req) => {
   const origem = req.headers.get('origin') ?? ''
@@ -33,16 +34,23 @@ Deno.serve(async (req) => {
   const token = req.headers.get('authorization')?.replace(/^Bearer /i, '') ?? ''
   const { data: auth } = await admin.auth.getUser(token)
   if (!auth.user) return erro('Sessão inválida. Entre de novo.', 401)
-  const { data: eu } = await admin.from('membros').select('papel, municipio_id').eq('user_id', auth.user.id).maybeSingle()
+  const { data: eu } = await admin.from('membros').select('papel, municipio_id, segmento').eq('user_id', auth.user.id).maybeSingle()
   if (!eu || !PODE_CONVIDAR[eu.papel]) return erro('Seu perfil não pode convidar pessoas.', 403)
 
   const corpo = await req.json().catch(() => ({}))
 
+  // Coordenador só mexe nas escolas que atendem o segmento dele
+  const escolaDoSegmento = async (id: string | null) => {
+    if (eu.papel !== 'coordenador') return true
+    const { data } = await admin.from('escolas').select('segmentos').eq('id', id ?? '').maybeSingle()
+    return !!data?.segmentos?.includes(eu.segmento)
+  }
+
   // Novo link para quem já foi convidado (ex.: o anterior expirou)
   if (corpo.acao === 'novo_link') {
-    const { data: alvo } = await admin.from('membros').select('papel, municipio_id, email').eq('user_id', String(corpo.user_id)).maybeSingle()
+    const { data: alvo } = await admin.from('membros').select('papel, municipio_id, email, escola_id').eq('user_id', String(corpo.user_id)).maybeSingle()
     const noEscopo = alvo && PODE_CONVIDAR[eu.papel]!.includes(alvo.papel) && (eu.papel === 'dono' || alvo.municipio_id === eu.municipio_id)
-    if (!noEscopo || !alvo.email) return erro('Pessoa não encontrada na sua equipe.', 404)
+    if (!noEscopo || !alvo.email || !(await escolaDoSegmento(alvo.escola_id))) return erro('Pessoa não encontrada na sua equipe.', 404)
     const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: alvo.email })
     if (error) return erro('Não foi possível gerar o link.', 500)
     return resposta({ link: `${origem}/definir-senha?token_hash=${data.properties.hashed_token}&type=recovery` })
@@ -63,6 +71,7 @@ Deno.serve(async (req) => {
   if (papel === 'diretor') {
     const { data: escola } = await admin.from('escolas').select('id').eq('id', escola_id!).eq('municipio_id', municipio_id).maybeSingle()
     if (!escola) return erro('Escolha uma escola do município.')
+    if (!(await escolaDoSegmento(escola_id))) return erro('Essa escola não atende o seu segmento.', 403)
   }
 
   const { data, error } = await admin.auth.admin.generateLink({ type: 'invite', email, options: { data: { nome } } })

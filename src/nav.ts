@@ -55,6 +55,7 @@ export const AREAS: Area[] = [
       { titulo: 'Contatos', url: '/anos-iniciais/contatos', icone: Contact },
       { titulo: 'Rotinas semanais', url: '/anos-iniciais/rotinas', icone: NotebookPen },
       { titulo: 'Selo CNCA', url: '/anos-iniciais/selo', icone: Medal },
+      { titulo: 'Escolas e acessos', url: '/anos-iniciais/equipe', icone: Users },
       {
         titulo: 'Formações', url: '/anos-iniciais/formacoes', icone: GraduationCap,
         filhos: [
