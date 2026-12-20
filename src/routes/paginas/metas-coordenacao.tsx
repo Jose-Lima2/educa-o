@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'motion/react'
-import { PenLine, Plus } from 'lucide-react'
+import { MessageCircle, PenLine, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
 import { Seletor } from '@/components/carta/campo'
@@ -8,9 +8,11 @@ import { fmt } from '@/components/carta/escala'
 import {
   IndicadorDialog, LancamentosSheet, PERIODOS, corValor, nomeAno, unid, type Indicador,
 } from '@/components/carta/metas'
+import { faixaKpi, Kpi } from '@/components/carta/acompanhamento'
 import { Painel, Vazio } from '@/components/carta/painel'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useContatos, whatsapp } from '@/lib/comunicacao'
 import { podeGerir } from '@/lib/permissoes'
 import { useSessao } from '@/lib/sessao'
 import { supabase, type Segmento } from '@/lib/supabase'
@@ -23,6 +25,7 @@ export default function MetasCoordenacao({ segmento = null }: { segmento?: Segme
   const [ano, setAno] = useState(ANO_ATUAL)
   const [form, setForm] = useState<{ ind: Indicador | null } | null>(null)
   const [aberto, setAberto] = useState<Indicador | null>(null)
+  const [todasPendentes, setTodasPendentes] = useState(false)
   const ehDiretor = claims?.papel === 'diretor'
   const podeCriar = podeGerir(claims, segmento) || (claims?.papel === 'gerente' && !!claims.municipioId)
 
@@ -56,6 +59,30 @@ export default function MetasCoordenacao({ segmento = null }: { segmento?: Segme
   })
   const escolasDo = (s: Segmento) => (escolas.data ?? []).filter((e) => e.segmentos.includes(s))
   const lanc = lancamentos.data ?? []
+  const contatos = useContatos().data ?? []
+
+  // Resumo por meta: média por período, último período lançado, escolas abaixo e as que faltam lançar
+  const resumo = (indicadores.data ?? []).map((ind) => {
+    const periodos = PERIODOS[ind.periodicidade]!
+    const doInd = lanc.filter((l) => l.indicador_id === ind.id)
+    const ultimo = Math.max(0, ...doInd.map((l) => l.periodo))
+    const noUltimo = doInd.filter((l) => l.periodo === ultimo)
+    const media = noUltimo.length ? noUltimo.reduce((a, l) => a + l.valor, 0) / noUltimo.length : null
+    const serie = periodos.map((_, k) => { const p = doInd.filter((l) => l.periodo === k + 1); return p.length ? p.reduce((a, l) => a + l.valor, 0) / p.length : null })
+    const lancaram = new Set(noUltimo.map((l) => l.escola_id))
+    const faltam = ultimo ? escolasDo(ind.segmento).filter((e) => !lancaram.has(e.id)) : []
+    const abaixo = noUltimo.filter((l) => l.valor < ind.valor_meta).length
+    return { ind, periodos, doInd, ultimo, noUltimo, media, serie, faltam, abaixo }
+  })
+  const naMeta = resumo.filter((x) => x.media !== null && x.media >= x.ind.valor_meta).length
+  // Pendências agrupadas por escola, para cobrar a direção de uma vez
+  const pendentes = new Map<string, { nome: string; metas: string[] }>()
+  for (const x of resumo) for (const e of x.faltam) {
+    const p = pendentes.get(e.id) ?? { nome: e.nome, metas: [] }
+    p.metas.push(`${x.ind.titulo} (${x.periodos[x.ultimo - 1]})`)
+    pendentes.set(e.id, p)
+  }
+  const diretorDe = (id: string) => contatos.find((c) => c.papel === 'diretor' && c.escola_id === id)
 
   return (
     <>
@@ -74,6 +101,15 @@ export default function MetasCoordenacao({ segmento = null }: { segmento?: Segme
         }
       />
 
+      {!ehDiretor && resumo.length > 0 && (
+        <dl className={faixaKpi}>
+          <Kpi rotulo={`Metas ${ano}`} valor={resumo.length} nota={(() => { const n = new Set(resumo.map((x) => x.ind.ano_escolar)).size; return `${n} ${n > 1 ? 'anos escolares' : 'ano escolar'}` })()} />
+          <Kpi rotulo="Na meta" valor={<>{naMeta}<span className="text-base text-muted-foreground">/{resumo.length}</span></>} nota="média das escolas no último período" />
+          <Kpi rotulo="Resultados abaixo" valor={resumo.reduce((a, x) => a + x.abaixo, 0)} nota="lançamentos abaixo da meta" />
+          <Kpi rotulo="Escolas pendentes" valor={<span className={pendentes.size ? 'text-[var(--h-2)]' : ''}>{pendentes.size}</span>} nota="sem lançar no último período" />
+        </dl>
+      )}
+
       {indicadores.isLoading ? (
         <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-44" /><Skeleton className="h-44" /></div>
       ) : !indicadores.data?.length ? (
@@ -86,12 +122,7 @@ export default function MetasCoordenacao({ segmento = null }: { segmento?: Segme
         </Painel>
       ) : (
         <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {indicadores.data.map((ind, i) => {
-            const periodos = PERIODOS[ind.periodicidade]!
-            const doInd = lanc.filter((l) => l.indicador_id === ind.id)
-            const ultimo = Math.max(0, ...doInd.map((l) => l.periodo))
-            const noUltimo = doInd.filter((l) => l.periodo === ultimo)
-            const media = noUltimo.length ? noUltimo.reduce((a, l) => a + l.valor, 0) / noUltimo.length : null
+          {resumo.map(({ ind, periodos, doInd, ultimo, noUltimo, media, serie, abaixo }, i) => {
             const total = escolasDo(ind.segmento).length
             const pct = media === null ? 0 : Math.min(100, (media / (ind.valor_meta || 1)) * 100)
             const cor = media === null ? 'var(--muted-foreground)' : corValor(media, ind.valor_meta)
@@ -131,11 +162,23 @@ export default function MetasCoordenacao({ segmento = null }: { segmento?: Segme
                     transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                   />
                 </div>
+                {periodos.length > 1 && (
+                  <ol className="mt-4 flex items-end gap-1.5" aria-label="Média das escolas por período">
+                    {serie.map((v, k) => (
+                      <li key={k} className="flex min-w-0 flex-1 flex-col items-center gap-1" title={v === null ? `${periodos[k]}: sem lançamentos` : `${periodos[k]}: ${unid(v, ind.unidade)}`}>
+                        <span className="flex h-10 w-full items-end overflow-hidden rounded-md bg-muted">
+                          {v !== null && <span className="w-full rounded-md" style={{ height: `${Math.max(8, Math.min(100, (v / (ind.valor_meta || 1)) * 100))}%`, background: corValor(v, ind.valor_meta) }} />}
+                        </span>
+                        <span className="truncate text-[0.625rem] text-muted-foreground">{periodos[k]}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
                   <p className="text-sm text-muted-foreground">
                     {ehDiretor
                       ? `${doInd.length} de ${periodos.length} períodos lançados`
-                      : `${noUltimo.length} de ${total} escolas lançaram${ultimo ? ` no ${periodos[ultimo - 1]}` : ''}`}
+                      : <>{noUltimo.length} de {total} escolas lançaram{ultimo ? ` no ${periodos[ultimo - 1]}` : ''}{abaixo > 0 && <> · <b className="text-[color-mix(in_srgb,var(--h-2),black_25%)]">{abaixo} abaixo</b></>}</>}
                   </p>
                   <Button variant={ehDiretor ? 'default' : 'outline'} size="sm" onClick={() => setAberto(ind)}>
                     {ehDiretor ? 'Lançar resultados' : 'Ver e lançar por escola'}
@@ -145,6 +188,33 @@ export default function MetasCoordenacao({ segmento = null }: { segmento?: Segme
             )
           })}
         </ul>
+      )}
+
+      {!ehDiretor && pendentes.size > 0 && (
+        <Painel className="mt-5" titulo="Quem ainda não lançou" descricao="Escolas sem resultado no último período de cada meta. Cobre a direção pelo WhatsApp.">
+          <ul className="-my-2 divide-y">
+            {[...pendentes].slice(0, todasPendentes ? undefined : 6).map(([id, p]) => {
+              const d = diretorDe(id)
+              const texto = `Olá${d?.nome ? `, ${d.nome.split(' ')[0]}` : ''}! Falta lançar no sistema os resultados da ${p.nome}: ${p.metas.join('; ')}.`
+              return (
+                <li key={id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <div className="min-w-0 flex-1 basis-64">
+                    <p className="font-medium">{p.nome}</p>
+                    <p className="text-sm text-muted-foreground">{p.metas.join(' · ')}</p>
+                  </div>
+                  {d?.telefone
+                    ? <Button asChild variant="outline" size="sm"><a href={whatsapp(d.telefone, texto)} target="_blank" rel="noreferrer"><MessageCircle /> Cobrar {d.nome?.split(' ')[0] ?? 'direção'}</a></Button>
+                    : <span className="text-xs text-muted-foreground">{d ? 'Diretor(a) sem telefone' : 'Sem diretor(a) com acesso'}</span>}
+                </li>
+              )
+            })}
+          </ul>
+          {pendentes.size > 6 && (
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => setTodasPendentes(!todasPendentes)}>
+              {todasPendentes ? 'Mostrar menos' : `Ver todas as ${pendentes.size} escolas`}
+            </Button>
+          )}
+        </Painel>
       )}
 
       <LancamentosSheet indicador={aberto} escolas={aberto ? escolasDo(aberto.segmento) : []} lancamentos={lanc} onFechar={() => setAberto(null)} />
