@@ -1,7 +1,9 @@
-import { Download, Mail, MessageCircle, Phone, School, Search, UserPlus } from 'lucide-react'
+import { Check, Contact, Copy, Download, Mail, MessageCircle, Phone, School, Search, UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useState } from 'react'
+import { faixaKpi, Kpi } from '@/components/carta/acompanhamento'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
+import { Seletor } from '@/components/carta/campo'
 import { Painel, Vazio } from '@/components/carta/painel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -10,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { fmtTel, NOME_PAPEL, useContatos, whatsapp, type Contato } from '@/lib/comunicacao'
 import { useEscolas } from '@/lib/dados'
 import { NOME_SEGMENTO } from '@/lib/permissoes'
+import { cn } from '@/lib/utils'
 
 const normalizar = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -42,12 +45,24 @@ export default function Contatos() {
   const escolas = useEscolas()
   const [busca, setBusca] = useState('')
   const [semTel, setSemTel] = useState(false)
+  const [perfil, setPerfil] = useState('')
+  const [copiado, setCopiado] = useState(false)
   const termo = normalizar(busca.trim())
   const todos = contatos.data ?? []
   const casa = (texto: string | null | undefined) => !termo || normalizar(texto ?? '').includes(termo)
-  const filtrados = semTel ? todos.filter((c) => !c.telefone) : todos
+  // Perfil: gestão (gerente/secretaria), coordenação ou direção
+  const dePerfil = (c: Contato) => !perfil || (perfil === 'gestao' ? c.papel === 'gerente' || c.papel === 'secretario' : c.papel === perfil)
+  const filtrados = todos.filter((c) => (!semTel || !c.telefone) && dePerfil(c))
+  const comTel = filtrados.filter((c) => c.telefone && casa(c.nome ?? c.email))
+  const diretores = new Set(todos.filter((c) => c.papel === 'diretor').map((c) => c.escola_id))
+  const totalEscolas = escolas.data?.length ?? 0
+  async function copiarNumeros() {
+    await navigator.clipboard.writeText(comTel.map((c) => `+55 ${fmtTel(c.telefone!)}`).join('\n'))
+    setCopiado(true)
+    setTimeout(() => setCopiado(false), 2000)
+  }
   const gestao = filtrados.filter((c) => c.papel !== 'diretor' && casa(c.nome ?? c.email))
-  const porEscola = (escolas.data ?? [])
+  const porEscola = perfil && perfil !== 'diretor' ? [] : (escolas.data ?? [])
     .map((e) => ({ escola: e, pessoas: filtrados.filter((c) => c.escola_id === e.id) }))
     .filter(({ escola, pessoas }) => (!semTel || pessoas.length > 0) && (casa(escola.nome) || pessoas.some((p) => casa(p.nome))))
   const nomeEscola = new Map((escolas.data ?? []).map((e) => [e.id, e.nome]))
@@ -69,18 +84,41 @@ export default function Contatos() {
           {todos.length > 0 && <Button variant="outline" className="h-10" onClick={() => exportar(todos, nomeEscola)}><Download /> Planilha</Button>}
         </>}
       />
+      {todos.length > 0 && (
+        <dl className={faixaKpi}>
+          <Kpi rotulo="Pessoas" valor={todos.length} nota="com acesso ao painel" />
+          <Kpi rotulo="Com WhatsApp" valor={todos.length - semTelefone} nota={`${Math.round(((todos.length - semTelefone) / todos.length) * 100)}% com telefone`} />
+          <Kpi rotulo="Escolas com direção" valor={<>{diretores.size}<span className="text-base text-muted-foreground">/{totalEscolas}</span></>} nota="diretor(a) com acesso" />
+          <Kpi rotulo="Coordenação" valor={todos.filter((c) => c.papel === 'coordenador').length} nota="coordenadores convidados" />
+        </dl>
+      )}
+      {todos.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-2">
+          <Seletor aria-label="Filtrar por perfil" value={perfil} onChange={(e) => setPerfil(e.target.value)} className="w-full sm:w-52">
+            <option value="">Todos os perfis</option>
+            <option value="gestao">Gestão da rede</option>
+            <option value="coordenador">Coordenação</option>
+            <option value="diretor">Direção das escolas</option>
+          </Seletor>
+          {comTel.length > 0 && <>
+            <Button variant="outline" className="h-10" onClick={copiarNumeros}>{copiado ? <><Check /> Copiados</> : <><Copy /> Copiar {comTel.length} {comTel.length === 1 ? 'número' : 'números'}</>}</Button>
+            <Button variant="outline" className="h-10" onClick={() => salvarVcf(comTel, nomeEscola)}><Contact /> Salvar no celular</Button>
+          </>}
+          <p className="w-full text-xs text-muted-foreground sm:w-auto sm:flex-1">Copie os números para montar um grupo no WhatsApp ou salve todos de uma vez na agenda do celular.</p>
+        </div>
+      )}
       {semTelefone > 0 && (
         <p className="mb-5 rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground">
           {semTelefone} {semTelefone > 1 ? 'pessoas ainda não cadastraram' : 'pessoa ainda não cadastrou'} o telefone. Cada um adiciona o seu em <b className="font-semibold text-foreground">Configurações</b>.
         </p>
       )}
       {contatos.isLoading || escolas.isLoading ? <Skeleton className="h-96 rounded-[24px]" /> : (
-        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
-          <Painel titulo="Gestão e coordenação" descricao={`${gestao.length} ${gestao.length === 1 ? 'pessoa' : 'pessoas'}`}>
+        <div className={cn('grid grid-cols-1 items-start gap-5', !perfil && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]')}>
+          {perfil !== 'diretor' && <Painel titulo="Gestão e coordenação" descricao={`${gestao.length} ${gestao.length === 1 ? 'pessoa' : 'pessoas'}`}>
             {gestao.length ? <div className="divide-y">{gestao.map((c) => <Pessoa key={c.user_id} c={c} />)}</div>
               : <p className="text-sm text-muted-foreground">Ninguém encontrado.</p>}
-          </Painel>
-          <Painel titulo="Escolas" descricao={`${porEscola.length} ${porEscola.length === 1 ? 'escola' : 'escolas'}`}>
+          </Painel>}
+          {(!perfil || perfil === 'diretor') && <Painel titulo="Escolas" descricao={`${porEscola.length} ${porEscola.length === 1 ? 'escola' : 'escolas'}`}>
             {porEscola.length ? (
               <ul className="divide-y">
                 {porEscola.map(({ escola, pessoas }) => (
@@ -93,7 +131,7 @@ export default function Contatos() {
                 ))}
               </ul>
             ) : <Vazio titulo="Nenhuma escola encontrada">Ajuste a busca.</Vazio>}
-          </Painel>
+          </Painel>}
         </div>
       )}
     </>
@@ -109,6 +147,20 @@ function exportar(lista: Contato[], escola: Map<string, string>) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   a.download = 'contatos-da-rede.csv'
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+// Arquivo de contatos (.vcf): importa todos de uma vez na agenda do celular
+function salvarVcf(lista: Contato[], escola: Map<string, string>) {
+  const cartoes = lista.map((c) => [
+    'BEGIN:VCARD', 'VERSION:3.0', `FN:${c.nome ?? c.email ?? 'Contato'}`,
+    `ORG:${c.escola_id ? escola.get(c.escola_id) ?? '' : 'Secretaria de Educação'}`, `TITLE:${NOME_PAPEL[c.papel] ?? c.papel}`,
+    `TEL;TYPE=CELL:+55${c.telefone}`, ...(c.email ? [`EMAIL:${c.email}`] : []), 'END:VCARD',
+  ].join('\r\n'))
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([cartoes.join('\r\n')], { type: 'text/vcard;charset=utf-8' }))
+  a.download = 'contatos-da-rede.vcf'
   a.click()
   URL.revokeObjectURL(a.href)
 }
