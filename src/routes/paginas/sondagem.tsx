@@ -28,6 +28,10 @@ export default function Sondagem() {
   const escrita = soma('escrita')
   const leitura = soma('leitura')
   const referencia = pct(escrita, 3)
+  // Comparação com a sondagem anterior (mesmo ano escolar)
+  const anterior = lista[lista.indexOf(edicao ?? '') - 1]
+  const antes = (comp: 'escrita' | 'leitura') => anterior ? pct(somar((r.data ?? []).filter((x) => x.edicao === anterior && x.componente === comp).map((x) => vetor(x.distribuicao_niveis, NIVEIS[comp])), 4), 3) : undefined
+  const variacao = (atual: number, v?: number) => v === undefined ? '' : ` · ${atual - v >= 0 ? '▲' : '▼'} ${fmt(Math.abs(atual - v))} pts vs. ${rotuloEdicao(anterior!)}`
   const pontos: Ponto[] = daEdicao.filter((x) => x.componente === 'escrita' && x.valor !== null).map((x) => ({ ...x.escola, valor: Number(x.valor) }))
 
   return (
@@ -53,10 +57,10 @@ export default function Sondagem() {
         <Vazio titulo="Nenhuma sondagem registrada">Os resultados aparecem aqui quando as escolas lançarem a sondagem ou quando ela for importada.</Vazio>
       ) : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Painel titulo="Escrita" descricao={`${fmt(referencia)}% dos estudantes já escrevem alfabeticamente`}>
+          <Painel titulo="Escrita" descricao={`${fmt(referencia)}% dos estudantes já escrevem alfabeticamente${variacao(referencia, antes('escrita'))}`}>
             <BarraNiveis niveis={NIVEIS.escrita} valores={escrita} />
           </Painel>
-          <Painel titulo="Leitura" descricao={`${fmt(pct(leitura, 3))}% já leem o texto`}>
+          <Painel titulo="Leitura" descricao={`${fmt(pct(leitura, 3))}% já leem o texto${variacao(pct(leitura, 3), antes('leitura'))}`}>
             <BarraNiveis niveis={NIVEIS.leitura} valores={leitura} />
           </Painel>
           <Painel className="lg:col-span-2" titulo="Estudantes alfabéticos por escola" descricao={`${pontos.length} escolas em ${rotuloEdicao(edicao)}. Cor pela distância até a média da rede (${fmt(referencia)}%).`}>
