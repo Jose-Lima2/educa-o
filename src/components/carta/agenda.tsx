@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { Tables } from '@/lib/database.types'
 import { mensagemErro } from '@/lib/erros'
 import { NOME_SEGMENTO, podeGerir } from '@/lib/permissoes'
+import { useEscolas, useMunicipio } from '@/lib/dados'
 import { useSessao } from '@/lib/sessao'
 import { supabase, type Segmento } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
@@ -284,6 +285,8 @@ export function EventoDialog({ aberto, onFechar, dia, evento, segmentoPagina, ti
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const ehGerente = claims?.papel === 'gerente'
+  const m = useMunicipio().data?.id
+  const escolas = useEscolas().data ?? []
 
   const palestrantes = useQuery({
     queryKey: ['palestrantes'],
@@ -314,11 +317,13 @@ export function EventoDialog({ aberto, onFechar, dia, evento, segmentoPagina, ti
       descricao: String(f.get('descricao') ?? '').trim() || null,
       segmento: seg,
       palestrante_id: tipo === 'formacao' && palestranteId ? palestranteId : null,
+      // Visita a uma escola específica (conta nas escolas visitadas do mês)
+      escola_id: tipo === 'visita' ? String(f.get('escola_id') ?? '') || null : null,
     }
     setSalvando(true)
     const { error } = evento
       ? await supabase.from('agenda').update(linha).eq('id', evento.id)
-      : await supabase.from('agenda').insert({ ...linha, municipio_id: claims!.municipioId! })
+      : await supabase.from('agenda').insert({ ...linha, municipio_id: claims?.municipioId ?? m! })
     setSalvando(false)
     if (error) return setErro(mensagemErro(error))
     await qc.invalidateQueries({ queryKey: ['agenda'] })
@@ -354,6 +359,14 @@ export function EventoDialog({ aberto, onFechar, dia, evento, segmentoPagina, ti
                 <Input value={claims?.segmento ? NOME_SEGMENTO[claims.segmento] : ''} disabled />
               )}
             </Campo>
+            {tipo === 'visita' && (
+              <Campo rotulo="Escola visitada" className="sm:col-span-6">
+                <Seletor name="escola_id" defaultValue={evento?.escola_id ?? ''}>
+                  <option value="">Várias escolas / não definida</option>
+                  {escolas.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}
+                </Seletor>
+              </Campo>
+            )}
             <Campo rotulo={formacao ? 'Tema da formação' : 'Título'} className="sm:col-span-6">
               <Input name="titulo" required minLength={3} defaultValue={evento?.titulo} placeholder={formacao ? 'Ex.: Consciência fonológica no 1º ano' : ''} />
             </Campo>
