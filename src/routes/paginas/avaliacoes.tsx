@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
+import { TabelaEscolas, type LinhaEscola } from '@/components/carta/acompanhamento'
 import { BarraNiveis } from '@/components/carta/barra-niveis'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
 import { Seletor } from '@/components/carta/campo'
@@ -67,18 +68,37 @@ function SeletorEtapa({ valor, onMudar }: { valor: number; onMudar: (v: number) 
 }
 
 // Escolas da última edição, com detalhe ao clicar
-function BlocoEscolas({ titulo, descricao, pontos, referencia, unidade, escala }: { titulo: string; descricao: string; pontos: Ponto[]; referencia: number; unidade: string; escala?: number }) {
+// Linhas da tabela: valor da edição, variação contra a anterior
+type Res = { edicao: string; valor: number | null; media_proficiencia: number | null; participantes: number | null; escola: Escola }
+function linhasTabela(dados: Res[], edicao?: string, anterior?: string, campo: 'valor' | 'media_proficiencia' = 'valor'): LinhaEscola[] {
+  const num = (x: Res) => x[campo] === null ? undefined : Number(x[campo])
+  const antes = new Map(dados.filter((x) => x.edicao === anterior).map((x) => [x.escola.id, num(x)]))
+  return dados.filter((x) => x.edicao === edicao).map((x) => ({ escola: x.escola, estudantes: x.participantes ?? 0, colunas: [num(x)], antes: antes.get(x.escola.id) }))
+}
+
+function BlocoEscolas({ titulo, descricao, pontos, referencia, unidade, escala, tabela }: {
+  titulo: string; descricao: string; pontos: Ponto[]; referencia: number; unidade: string; escala?: number
+  tabela: { linhas: LinhaEscola[]; coluna: string; anterior?: string; arquivo: string }
+}) {
   const [sel, setSel] = useState<Escola | null>(null)
+  const abaixo = pontos.filter((p) => p.valor < referencia).length
   return (
-    <Painel className="lg:col-span-2" titulo={titulo} descricao={descricao}>
-      {pontos.length ? (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <MapaDaRede pontos={pontos} meta={referencia} unidade={unidade} escala={escala} onSelecionar={setSel} />
-          <RankingEscolas pontos={pontos} meta={referencia} rotuloMeta="Até a rede" unidade={unidade} escala={escala} limite={10} onSelecionar={setSel} />
-        </div>
-      ) : <Vazio titulo="Sem resultado por escola">Não há resultado por escola nesta edição.</Vazio>}
+    <>
+      <Painel className="lg:col-span-2" titulo={titulo} descricao={descricao}>
+        {pontos.length ? (
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+            <MapaDaRede pontos={pontos} meta={referencia} unidade={unidade} escala={escala} onSelecionar={setSel} />
+            <RankingEscolas pontos={pontos} meta={referencia} rotuloMeta="Até a rede" unidade={unidade} escala={escala} limite={10} onSelecionar={setSel} />
+          </div>
+        ) : <Vazio titulo="Sem resultado por escola">Não há resultado por escola nesta edição.</Vazio>}
+      </Painel>
+      {tabela.linhas.length > 0 && (
+        <Painel className="lg:col-span-2" titulo="Todas as escolas" descricao={`${abaixo} de ${pontos.length} escolas abaixo da rede. Clique numa escola para ver os detalhes.`}>
+          <TabelaEscolas linhas={tabela.linhas} colunas={[tabela.coluna]} unidade={unidade} rotuloVariacao={tabela.anterior ? `vs. ${tabela.anterior}` : 'Variação'} arquivo={tabela.arquivo} onSelecionar={setSel} />
+        </Painel>
+      )}
       <EscolaDetalhe escola={sel} onFechar={() => setSel(null)} />
-    </Painel>
+    </>
   )
 }
 
@@ -116,7 +136,8 @@ function Ideb() {
               </table>
             </div>
           </Painel>
-          <BlocoEscolas titulo={`IDEB ${ultima.edicao} por escola`} descricao={`Cor pela distância até o IDEB da rede (${fmt(Number(ultima.valor))}).`} pontos={pontos} referencia={Number(ultima.valor)} unidade="" escala={10} />
+          <BlocoEscolas titulo={`IDEB ${ultima.edicao} por escola`} descricao={`Cor pela distância até o IDEB da rede (${fmt(Number(ultima.valor))}).`} pontos={pontos} referencia={Number(ultima.valor)} unidade="" escala={10}
+            tabela={{ linhas: linhasTabela(esc.data ?? [], ultima.edicao, anterior?.edicao), coluna: `IDEB ${ultima.edicao}`, anterior: anterior?.edicao, arquivo: `ideb-${etapa}ano-${ultima.edicao}.csv` }} />
         </div>
       )}
     </>
@@ -160,7 +181,8 @@ function Saeb() {
               </BarChart>
             </ChartContainer>
           </Painel>
-          <BlocoEscolas titulo={`Língua Portuguesa · SAEB ${ultima.edicao} por escola`} descricao={`Proficiência média, comparada à da rede (${fmt(ultima.lp)}).`} pontos={pontos} referencia={ultima.lp} unidade="" />
+          <BlocoEscolas titulo={`Língua Portuguesa · SAEB ${ultima.edicao} por escola`} descricao={`Proficiência média, comparada à da rede (${fmt(ultima.lp)}).`} pontos={pontos} referencia={ultima.lp} unidade=""
+            tabela={{ linhas: linhasTabela(esc.data ?? [], ultima.edicao, anterior?.edicao, 'media_proficiencia'), coluna: 'Proficiência LP', anterior: anterior?.edicao, arquivo: `saeb-${etapa}ano-${ultima.edicao}.csv` }} />
         </div>
       )}
     </>
@@ -170,18 +192,23 @@ function Saeb() {
 function Sispae() {
   const [ano, setAno] = useState(2)
   const [comp, setComp] = useState('lp_escrita_leitura')
+  const [escolhida, setEdicao] = useState<string>()
   const rede = useResultadosRede('SISPAE')
   const esc = useResultadosEscola('SISPAE', { ano, componente: comp })
   if (rede.isLoading) return <Skeleton className="h-96" />
   const comps = [...new Set((rede.data ?? []).filter((r) => r.ano_escolar === ano).map((r) => r.componente))]
   const componente = comps.includes(comp) ? comp : comps[0] ?? comp
   const linhas = (rede.data ?? []).filter((r) => r.ano_escolar === ano && r.componente === componente)
-  const ultima = linhas.at(-1)
-  const anterior = linhas.at(-2)
+  const i = Math.max(0, linhas.findIndex((l) => l.edicao === escolhida))
+  const ultima = escolhida && linhas.some((l) => l.edicao === escolhida) ? linhas[i] : linhas.at(-1)
+  const anterior = linhas[linhas.indexOf(ultima!) - 1]
   const pontos = (esc.data ?? []).filter((x) => x.edicao === ultima?.edicao && x.valor !== null).map((x) => ({ ...x.escola, valor: Number(x.valor) }))
   return (
     <>
       <div className="mb-5 flex flex-wrap gap-2">
+        <Seletor aria-label="Edição" value={ultima?.edicao ?? ''} onChange={(e) => setEdicao(e.target.value)} className="w-full sm:w-32">
+          {[...linhas].reverse().map((l) => <option key={l.edicao} value={l.edicao}>{l.edicao}</option>)}
+        </Seletor>
         <Seletor aria-label="Ano escolar" value={ano} onChange={(e) => setAno(+e.target.value)} className="w-full sm:w-32">
           <option value={2}>2º ano</option>
           <option value={5}>5º ano</option>
@@ -197,13 +224,13 @@ function Sispae() {
         { rotulo: 'Escolas abaixo da rede', valor: String(pontos.filter((p) => p.valor < Number(ultima.valor)).length), nota: `de ${pontos.length} escolas` },
       ]} />}
       {!ultima ? <Vazio titulo="Sem SisPAE importado">Nenhum resultado do SisPAE para este ano.</Vazio> : (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <Painel titulo="Evolução da rede" descricao="% de estudantes no padrão adequado ou avançado · proficiência média">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          <Painel titulo="Evolução da rede" descricao="Clique numa edição para vê-la">
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 font-medium">Edição</th><th className="py-2 text-right font-medium">Adequado + avançado</th><th className="py-2 text-right font-medium">Proficiência</th><th className="py-2 text-right font-medium">Participação</th></tr></thead>
               <tbody>
                 {linhas.map((l) => (
-                  <tr key={l.edicao} className="border-b border-border/60 last:border-0">
+                  <tr key={l.edicao} onClick={() => setEdicao(l.edicao)} className={`cursor-pointer border-b border-border/60 transition-colors last:border-0 hover:bg-muted ${l.edicao === ultima.edicao ? 'bg-muted font-semibold' : ''}`}>
                     <td className="py-3">{l.edicao}</td>
                     <td className="py-3 text-right text-lg font-semibold tabular-nums">{fmt(Number(l.valor))}%</td>
                     <td className="py-3 text-right tabular-nums">{fmt(Number(l.media_proficiencia))}</td>
@@ -216,7 +243,8 @@ function Sispae() {
           <Painel titulo={`Padrões de desempenho · ${ultima.edicao}`} descricao="Estudantes da rede por padrão">
             <BarraNiveis niveis={NIVEIS.padrao} valores={vetor(ultima.distribuicao_niveis, NIVEIS.padrao)} />
           </Painel>
-          <BlocoEscolas titulo={`Escolas · SisPAE ${ultima.edicao}`} descricao={`% no padrão adequado ou avançado, comparado à rede (${fmt(Number(ultima.valor))}%).`} pontos={pontos} referencia={Number(ultima.valor)} unidade="%" />
+          <BlocoEscolas titulo={`Escolas · SisPAE ${ultima.edicao}`} descricao={`% no padrão adequado ou avançado, comparado à rede (${fmt(Number(ultima.valor))}%).`} pontos={pontos} referencia={Number(ultima.valor)} unidade="%"
+            tabela={{ linhas: linhasTabela(esc.data ?? [], ultima.edicao, anterior?.edicao), coluna: 'Adequado + avançado', anterior: anterior?.edicao, arquivo: `sispae-${ano}ano-${componente}-${ultima.edicao}.csv` }} />
         </div>
       )}
     </>

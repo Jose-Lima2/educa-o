@@ -68,23 +68,26 @@ export function Evolucao({ serie, atual, onEscolher, rotulos, cores = ['var(--pr
 export type LinhaEscola = { escola: Escola; estudantes: number; colunas: (number | undefined)[]; antes?: number }
 
 // Todas as escolas da edição, com busca, ordenação pela 1ª coluna e planilha
-export function TabelaEscolas({ linhas, colunas, arquivo, onSelecionar, rotuloVariacao }: {
+export function TabelaEscolas({ linhas, colunas, arquivo, onSelecionar, rotuloVariacao, unidade = '%' }: {
   linhas: LinhaEscola[]
   colunas: string[]
   arquivo: string
   rotuloVariacao: string
+  unidade?: string
   onSelecionar: (e: Escola) => void
 }) {
   const [busca, setBusca] = useState('')
   const [crescente, setCrescente] = useState(true)
   const termo = busca.trim().toLocaleLowerCase('pt-BR')
+  // IDEB e SAEB não trazem o nº de estudantes por escola: some a coluna
+  const comEstudantes = linhas.some((l) => l.estudantes > 0)
   const lista = linhas
     .filter((l) => !termo || l.escola.nome.toLocaleLowerCase('pt-BR').includes(termo))
     .sort((a, b) => ((a.colunas[0] ?? -1) - (b.colunas[0] ?? -1)) * (crescente ? 1 : -1))
 
   function exportar() {
-    const cab = ['Escola', 'INEP', 'Estudantes', ...colunas, rotuloVariacao]
-    const corpo = lista.map((l) => [l.escola.nome, l.escola.codigo_inep ?? '', l.estudantes, ...l.colunas.map((v) => v === undefined ? '' : fmt(v)), l.antes === undefined || l.colunas[0] === undefined ? '' : fmt(l.colunas[0] - l.antes)])
+    const cab = ['Escola', 'INEP', ...(comEstudantes ? ['Estudantes'] : []), ...colunas, rotuloVariacao]
+    const corpo = lista.map((l) => [l.escola.nome, l.escola.codigo_inep ?? '', ...(comEstudantes ? [l.estudantes] : []), ...l.colunas.map((v) => v === undefined ? '' : fmt(v)), l.antes === undefined || l.colunas[0] === undefined ? '' : fmt(l.colunas[0] - l.antes)])
     const csv = '﻿' + [cab, ...corpo].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -107,7 +110,7 @@ export function TabelaEscolas({ linhas, colunas, arquivo, onSelecionar, rotuloVa
         <table className="w-full min-w-[36rem] text-sm">
           <thead>
             <tr className="border-y text-left text-xs text-muted-foreground [&>th]:px-3 [&>th]:py-2 [&>th]:font-semibold [&>th:first-child]:pl-5 sm:[&>th:first-child]:pl-6 [&>th:last-child]:pr-5 sm:[&>th:last-child]:pr-6">
-              <th>Escola</th><th className="text-right">Estudantes</th>
+              <th>Escola</th>{comEstudantes && <th className="text-right">Estudantes</th>}
               {colunas.map((c) => <th key={c} className="text-right">{c}</th>)}
               <th className="text-right">{rotuloVariacao}</th>
             </tr>
@@ -116,8 +119,8 @@ export function TabelaEscolas({ linhas, colunas, arquivo, onSelecionar, rotuloVa
             {lista.map((l) => (
               <tr key={l.escola.id} onClick={() => onSelecionar(l.escola)} className="cursor-pointer transition-colors hover:bg-muted [&>td]:px-3 [&>td]:py-2.5 [&>td:first-child]:pl-5 sm:[&>td:first-child]:pl-6 [&>td:last-child]:pr-5 sm:[&>td:last-child]:pr-6">
                 <td className="font-medium">{l.escola.nome}</td>
-                <td className="text-right tabular-nums text-muted-foreground">{fmtInt(l.estudantes)}</td>
-                {l.colunas.map((v, i) => <td key={i} className={cn('text-right tabular-nums', i === 0 && 'font-semibold')}>{v === undefined ? '—' : `${fmt(v)}%`}</td>)}
+                {comEstudantes && <td className="text-right tabular-nums text-muted-foreground">{fmtInt(l.estudantes)}</td>}
+                {l.colunas.map((v, i) => <td key={i} className={cn('text-right tabular-nums', i === 0 && 'font-semibold')}>{v === undefined ? '—' : `${fmt(v)}${unidade}`}</td>)}
                 <td className="text-right"><Variacao atual={l.colunas[0]} antes={l.antes} /></td>
               </tr>
             ))}
