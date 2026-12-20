@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, CalendarPlus, ListChecks, Megaphone, Noteboo
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { TIPOS, useEventos, type Tipo } from '@/components/carta/agenda'
+import { edicaoPadrao } from '@/components/carta/acompanhamento'
 import { BarraNiveis } from '@/components/carta/barra-niveis'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
 import { Entrada } from '@/components/carta/entrada'
@@ -32,7 +33,7 @@ export default function VisaoAnosIniciais() {
   const hojeIso = hoje.toISOString().slice(0, 10)
   const ica = useIca()
   const sea = useResultadosEscola('SEA', { ano: 2, componente: 'escrita' })
-  const ultSea = edicoes(sea.data).at(-1)
+  const ultSea = edicaoPadrao(edicoes(sea.data), (e) => (sea.data ?? []).filter((x) => x.edicao === e).length)
   const daSea = (sea.data ?? []).filter((x) => x.edicao === ultSea)
   const escrita = somar(daSea.map((x) => vetor(x.distribuicao_niveis, NIVEIS.escrita)), 4)
   const flu = useResultadosRede('FLUENCIA')
