@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { rotuloEdicao, type Escola } from '@/lib/dados'
 import { cn } from '@/lib/utils'
 import { fmt, fmtInt } from './escala'
+import { baixarCsv } from '@/lib/arquivo'
 
 export const rotuloKpi = 'text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase'
 
@@ -88,12 +89,7 @@ export function TabelaEscolas({ linhas, colunas, arquivo, onSelecionar, rotuloVa
   function exportar() {
     const cab = ['Escola', 'INEP', ...(comEstudantes ? ['Estudantes'] : []), ...colunas, rotuloVariacao]
     const corpo = lista.map((l) => [l.escola.nome, l.escola.codigo_inep ?? '', ...(comEstudantes ? [l.estudantes] : []), ...l.colunas.map((v) => v === undefined ? '' : fmt(v)), l.antes === undefined || l.colunas[0] === undefined ? '' : fmt(l.colunas[0] - l.antes)])
-    const csv = '﻿' + [cab, ...corpo].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    a.download = arquivo
-    a.click()
-    URL.revokeObjectURL(a.href)
+    baixarCsv([cab, ...corpo], arquivo)
   }
 
   return (

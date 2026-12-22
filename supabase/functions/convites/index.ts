@@ -34,8 +34,10 @@ Deno.serve(async (req) => {
   const token = req.headers.get('authorization')?.replace(/^Bearer /i, '') ?? ''
   const { data: auth } = await admin.auth.getUser(token)
   if (!auth.user) return erro('Sessão inválida. Entre de novo.', 401)
-  const { data: eu } = await admin.from('membros').select('papel, municipio_id, segmento').eq('user_id', auth.user.id).maybeSingle()
+  const { data: eu } = await admin.from('membros').select('papel, municipio_id, segmento, municipio:municipios(ativo)').eq('user_id', auth.user.id).maybeSingle()
   if (!eu || !PODE_CONVIDAR[eu.papel]) return erro('Seu perfil não pode convidar pessoas.', 403)
+  // Município desativado fica sem acesso, inclusive para convidar
+  if (eu.municipio_id && !eu.municipio?.ativo) return erro('O acesso deste município está suspenso.', 403)
 
   const corpo = await req.json().catch(() => ({}))
 
@@ -51,6 +53,9 @@ Deno.serve(async (req) => {
     const { data: alvo } = await admin.from('membros').select('papel, municipio_id, email, escola_id').eq('user_id', String(corpo.user_id)).maybeSingle()
     const noEscopo = alvo && PODE_CONVIDAR[eu.papel]!.includes(alvo.papel) && (eu.papel === 'dono' || alvo.municipio_id === eu.municipio_id)
     if (!noEscopo || !alvo.email || !(await escolaDoSegmento(alvo.escola_id))) return erro('Pessoa não encontrada na sua equipe.', 404)
+    // Só para quem ainda não entrou: quem já usa o sistema troca a própria senha (evita assumir a conta de outro)
+    const { data: conta } = await admin.auth.admin.getUserById(String(corpo.user_id))
+    if (!conta.user || conta.user.last_sign_in_at) return erro('Essa pessoa já criou a senha. Ela mesma pode trocá-la em Configurações.', 409)
     const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: alvo.email })
     if (error) return erro('Não foi possível gerar o link.', 500)
     return resposta({ link: `${origem}/definir-senha?token_hash=${data.properties.hashed_token}&type=recovery` })

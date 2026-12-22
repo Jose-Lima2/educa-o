@@ -35,6 +35,7 @@ export default function Rotinas({ segmento = 'anos_iniciais' }: { segmento?: Seg
   const [sugestao, setSugestao] = useState('')
   const [hoje] = useState(() => diaIso(new Date()))
   const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false) // evita gravar duas vezes no clique duplo
   const gere = podeGerir(claims, segmento)
   const chave = ['rotinas', m, segmento, diaIso(semana)]
 
@@ -55,15 +56,22 @@ export default function Rotinas({ segmento = 'anos_iniciais' }: { segmento?: Seg
       dia: Number(f.get('dia')), horario: String(f.get('horario') || '') || null, ano_escolar: String(f.get('ano_escolar') || '') || null,
       titulo: String(f.get('titulo')).trim(), descricao: String(f.get('descricao') || '').trim() || null,
     }
+    setSalvando(true)
     const r = form?.bloco
       ? await supabase.from('rotinas').update(linha).eq('id', form.bloco.id)
       : await supabase.from('rotinas').insert({ ...linha, municipio_id: m!, segmento, semana: diaIso(semana) })
+    setSalvando(false)
     if (r.error) return setErro(mensagemErro(r.error))
     setForm(null)
     await qc.invalidateQueries({ queryKey: chave })
   }
 
   async function copiarAnterior() {
+    if (salvando) return
+    setSalvando(true)
+    try { await copiar() } finally { setSalvando(false) }
+  }
+  async function copiar() {
     const { data, error } = await supabase.from('rotinas').select('dia, horario, ano_escolar, titulo, descricao').eq('municipio_id', m!).eq('segmento', segmento).eq('semana', diaIso(somaDias(semana, -7)))
     if (error || !data.length) return setErro(error ? mensagemErro(error) : 'A semana anterior não tem rotina para copiar.')
     const r = await supabase.from('rotinas').insert(data.map((b) => ({ ...b, municipio_id: m!, segmento, semana: diaIso(semana) })))
@@ -96,7 +104,7 @@ export default function Rotinas({ segmento = 'anos_iniciais' }: { segmento?: Seg
             <Button variant="outline" size="icon" aria-label="Semana anterior" onClick={() => setSemana(somaDias(semana, -7))}><ChevronLeft /></Button>
             <Button variant="outline" onClick={() => setSemana(segundaDe(new Date()))}>Esta semana</Button>
             <Button variant="outline" size="icon" aria-label="Próxima semana" onClick={() => setSemana(somaDias(semana, 7))}><ChevronRight /></Button>
-            {gere && !blocos.data?.length && <Button variant="outline" onClick={copiarAnterior}><Copy /> Copiar semana anterior</Button>}
+            {gere && !blocos.data?.length && <Button variant="outline" disabled={salvando} onClick={copiarAnterior}><Copy /> Copiar semana anterior</Button>}
             {!!blocos.data?.length && <Button asChild variant="outline"><a href={`https://wa.me/?text=${encodeURIComponent(textoSemana())}`} target="_blank" rel="noreferrer"><MessageCircle /> Enviar no WhatsApp</a></Button>}
           </>
         }
@@ -159,7 +167,7 @@ export default function Rotinas({ segmento = 'anos_iniciais' }: { segmento?: Seg
             <DialogFooter className="sm:col-span-2">
               {form?.bloco && <Button type="button" variant="ghost" className="mr-auto text-[var(--h-2)]" onClick={() => remover(form.bloco!.id)}><Trash2 /> Remover</Button>}
               <Button type="button" variant="outline" onClick={() => setForm(null)}>Cancelar</Button>
-              <Button type="submit">{form?.bloco ? 'Salvar' : 'Adicionar'}</Button>
+              <Button type="submit" disabled={salvando}>{salvando ? 'Salvando…' : form?.bloco ? 'Salvar' : 'Adicionar'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

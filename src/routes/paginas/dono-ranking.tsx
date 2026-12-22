@@ -13,6 +13,7 @@ import { COR_SELO, faixaIca, NOME_SELO, SITUACAO, usePara, type MunicipioPa } fr
 import { ETAPA, useFunil } from '@/lib/funil'
 import { cn } from '@/lib/utils'
 import { PanoramaVazio } from './dono'
+import { baixarCsv } from '@/lib/arquivo'
 
 const normalizar = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 type Coluna = 'nome' | 'ica' | 'dif' | 'evolucao' | 'matriculas'
@@ -212,10 +213,5 @@ function exportarCsv(lista: MunicipioPa[], posicao: Map<string, number>) {
       n(m.icaAtual !== undefined && m.metaAtual !== undefined ? +(m.icaAtual - m.metaAtual).toFixed(1) : undefined), n(m.icaInicial),
       m.seloAtual ? NOME_SELO[m.seloAtual] ?? m.seloAtual : '', m.matriculas != null ? String(m.matriculas) : '', m.cliente ? 'sim' : 'não'])
   }
-  const csv = '\ufeff' + linhas.map((l) => l.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  a.download = 'ranking-ica-para.csv'
-  a.click()
-  URL.revokeObjectURL(a.href)
+  baixarCsv(linhas, 'ranking-ica-para.csv')
 }

@@ -21,7 +21,6 @@ const NOME_PAPEL = { dono: 'Dono da plataforma', secretario: 'Secretário(a) de 
 
 export function Shell() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const outlet = useOutlet()
   const reduzir = useReducedMotion()
   const { sessao, claims } = useSessao()
@@ -104,7 +103,7 @@ export function Shell() {
               <button
                 type="button"
                 aria-label="Sair"
-                onClick={() => supabase.auth.signOut().then(() => navigate('/login'))}
+                onClick={() => supabase.auth.signOut().then(() => { localStorage.removeItem('municipio-foco'); location.assign('/login') })}
                 className="grid size-8 shrink-0 place-items-center rounded-full text-sidebar-foreground transition-colors hover:bg-white/10 hover:text-white group-data-[collapsible=icon]:hidden"
               >
                 <LogOut className="size-4" />

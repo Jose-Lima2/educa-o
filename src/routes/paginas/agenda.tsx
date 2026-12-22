@@ -13,6 +13,7 @@ import { useEscolas } from '@/lib/dados'
 import { podeGerir } from '@/lib/permissoes'
 import { useSessao } from '@/lib/sessao'
 import type { Segmento } from '@/lib/supabase'
+import { baixar } from '@/lib/arquivo'
 
 // Agenda da rede/segmento. Com soFormacoes vira o calendário de formações.
 export default function Agenda({ segmento = null, soFormacoes = false }: { segmento?: Segmento | null; soFormacoes?: boolean }) {
@@ -197,7 +198,7 @@ export default function Agenda({ segmento = null, soFormacoes = false }: { segme
 // Arquivo .ics: abre no Google Agenda, Outlook ou no calendário do celular
 function baixarIcs(eventos: Evento[], arquivo: string) {
   const data = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-  const txt = (t: string) => t.replace(/([,;\\])/g, '\\$1').replace(/\n/g, '\\n')
+  const txt = (t: string) => t.replace(/([,;\\])/g, '\\$1').replace(/\r?\n|\r/g, '\\n')
   const linhas = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Painel da Rede//Agenda//PT']
   for (const e of eventos) {
     linhas.push('BEGIN:VEVENT', `UID:${e.id}`, `DTSTAMP:${data(new Date().toISOString())}`, `DTSTART:${data(e.inicio)}`,
@@ -206,9 +207,5 @@ function baixarIcs(eventos: Evento[], arquivo: string) {
     linhas.push('END:VEVENT')
   }
   linhas.push('END:VCALENDAR')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([linhas.join('\r\n')], { type: 'text/calendar;charset=utf-8' }))
-  a.download = arquivo
-  a.click()
-  URL.revokeObjectURL(a.href)
+  baixar(linhas.join('\r\n'), arquivo, 'text/calendar;charset=utf-8')
 }

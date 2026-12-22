@@ -16,6 +16,7 @@ import { mensagemErro } from '@/lib/erros'
 import { useSessao } from '@/lib/sessao'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import { baixarCsv } from '@/lib/arquivo'
 
 const dataCurta = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 const diasAte = (prazo: string, hoje: string) => Math.round((new Date(prazo + 'T12:00:00').getTime() - new Date(hoje + 'T12:00:00').getTime()) / 864e5)
@@ -289,10 +290,5 @@ function exportar(lista: Tarefa[], nome: Map<string, string>, escola: Map<string
   const cab = ['Tarefa', 'Responsável', 'Escola', 'Prazo', 'Andamento', 'Reunião', 'Detalhes']
   const corpo = lista.map((t) => [t.titulo, t.responsavel_id ? nome.get(t.responsavel_id) ?? '' : '', t.escola_id ? escola.get(t.escola_id) ?? '' : 'Toda a rede',
     t.prazo ? new Date(t.prazo + 'T12:00:00').toLocaleDateString('pt-BR') : '', STATUS[t.status]?.nome ?? t.status, t.reuniao?.titulo ?? '', t.descricao ?? ''])
-  const csv = '\ufeff' + [cab, ...corpo].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  a.download = 'plano-de-acao.csv'
-  a.click()
-  URL.revokeObjectURL(a.href)
+  baixarCsv([cab, ...corpo], 'plano-de-acao.csv')
 }

@@ -13,6 +13,7 @@ import { fmtTel, NOME_PAPEL, useContatos, whatsapp, type Contato } from '@/lib/c
 import { useEscolas } from '@/lib/dados'
 import { NOME_SEGMENTO } from '@/lib/permissoes'
 import { cn } from '@/lib/utils'
+import { baixar, baixarCsv } from '@/lib/arquivo'
 
 const normalizar = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 
@@ -143,24 +144,17 @@ function exportar(lista: Contato[], escola: Map<string, string>) {
   const linhas = [['Nome', 'Perfil', 'Escola', 'Telefone', 'E-mail'], ...lista.map((c) => [
     c.nome ?? '', NOME_PAPEL[c.papel] ?? c.papel, c.escola_id ? escola.get(c.escola_id) ?? '' : '', c.telefone ? fmtTel(c.telefone) : '', c.email ?? '',
   ])]
-  const csv = '\ufeff' + linhas.map((l) => l.map((x) => `"${x.replace(/"/g, '""')}"`).join(';')).join('\r\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  a.download = 'contatos-da-rede.csv'
-  a.click()
-  URL.revokeObjectURL(a.href)
+  baixarCsv(linhas, 'contatos-da-rede.csv')
 }
 
 // Arquivo de contatos (.vcf): importa todos de uma vez na agenda do celular
 function salvarVcf(lista: Contato[], escola: Map<string, string>) {
+  // Escapa os textos (RFC 6350): uma quebra de linha no nome não cria campos ou contatos falsos
+  const v = (t: string) => t.replace(/[\r\n]+/g, ' ').replace(/([\\;,])/g, '\\$1')
   const cartoes = lista.map((c) => [
-    'BEGIN:VCARD', 'VERSION:3.0', `FN:${c.nome ?? c.email ?? 'Contato'}`,
-    `ORG:${c.escola_id ? escola.get(c.escola_id) ?? '' : 'Secretaria de Educação'}`, `TITLE:${NOME_PAPEL[c.papel] ?? c.papel}`,
-    `TEL;TYPE=CELL:+55${c.telefone}`, ...(c.email ? [`EMAIL:${c.email}`] : []), 'END:VCARD',
+    'BEGIN:VCARD', 'VERSION:3.0', `FN:${v(c.nome ?? c.email ?? 'Contato')}`,
+    `ORG:${v(c.escola_id ? escola.get(c.escola_id) ?? '' : 'Secretaria de Educação')}`, `TITLE:${v(NOME_PAPEL[c.papel] ?? c.papel)}`,
+    `TEL;TYPE=CELL:+55${c.telefone}`, ...(c.email ? [`EMAIL:${v(c.email)}`] : []), 'END:VCARD',
   ].join('\r\n'))
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob([cartoes.join('\r\n')], { type: 'text/vcard;charset=utf-8' }))
-  a.download = 'contatos-da-rede.vcf'
-  a.click()
-  URL.revokeObjectURL(a.href)
+  baixar(cartoes.join('\r\n'), 'contatos-da-rede.vcf', 'text/vcard;charset=utf-8')
 }

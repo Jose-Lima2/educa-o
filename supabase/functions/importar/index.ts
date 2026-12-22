@@ -321,6 +321,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     const msg = e instanceof Error ? e.message : (e as { message?: string })?.message ?? 'Falha na importação.'
     await admin.from('importacoes').update({ status: 'erro', concluido_em: new Date().toISOString(), erro: msg }).eq('id', log!.id)
-    return resposta({ erro: `A importação falhou: ${msg}` }, 502)
+    // O detalhe técnico fica registrado em importacoes.erro; a tela recebe só um aviso
+    return resposta({ erro: 'A importação falhou. Veja o detalhe em Atividade e importações.' }, 502)
   }
 })
