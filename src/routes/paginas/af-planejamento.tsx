@@ -16,16 +16,13 @@ import { useEscolasAf } from '@/lib/anos-finais'
 import { useMunicipio } from '@/lib/dados'
 import { mensagemErro } from '@/lib/erros'
 import { podeGerir } from '@/lib/permissoes'
+import { COMPONENTES } from '@/lib/rendimento'
 import { useSessao } from '@/lib/sessao'
 import { supabase } from '@/lib/supabase'
 
 const TIPOS: Record<string, string> = {
   bimestral: 'Planejamento bimestral', sequencia: 'Sequência didática', recomposicao: 'Recomposição da aprendizagem',
   matriz: 'Matriz curricular', bncc: 'Habilidades da BNCC', metodologia: 'Metodologias ativas', material: 'Material de apoio', orientacao: 'Orientação pedagógica',
-}
-const COMPONENTES: Record<string, string> = {
-  lingua_portuguesa: 'Língua Portuguesa', matematica: 'Matemática', ciencias: 'Ciências', historia: 'História', geografia: 'Geografia',
-  ingles: 'Inglês', arte: 'Arte', educacao_fisica: 'Educação Física', ensino_religioso: 'Ensino Religioso',
 }
 const SITUACAO: Record<string, { nome: string; cor: string }> = {
   recebido: { nome: 'Recebido', cor: '#8e8e93' },

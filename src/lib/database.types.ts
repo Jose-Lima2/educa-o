@@ -671,6 +671,46 @@ isOneToOne: true
       referencedColumns: ["codigo_ibge"]
     }
                   ]
+                },"rendimento_componentes": {
+                  Row: {
+                    "abaixo_media": number,"ano_escolar": number,"ano_letivo": number,"atualizado_em": string,"avaliados": number,"bimestre": number,"componente": string,"escola_id": string,"lancado_por": string | null,"media": number | null,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"],"turma": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abaixo_media": number,"ano_escolar": number,"ano_letivo": number,"atualizado_em"?: string,"avaliados": number,"bimestre": number,"componente": string,"escola_id": string,"lancado_por"?: string | null,"media"?: number | null,"municipio_id": string,"segmento"?: never,"turma": string
+                  }
+                  Update: {
+                    "abaixo_media"?: number,"ano_escolar"?: number,"ano_letivo"?: number,"atualizado_em"?: string,"avaliados"?: number,"bimestre"?: number,"componente"?: string,"escola_id"?: string,"lancado_por"?: string | null,"media"?: number | null,"municipio_id"?: string,"segmento"?: never,"turma"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rendimento_componentes_escola_id_municipio_id_fkey"
+      columns: ["escola_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "escolas"
+      referencedColumns: ["id","municipio_id"]
+    }
+                  ]
+                },"rendimento_turmas": {
+                  Row: {
+                    "abandono": number,"ano_escolar": number,"ano_letivo": number,"aprovados": number,"atualizado_em": string,"bimestre": number,"distorcao": number,"escola_id": string,"lancado_por": string | null,"matriculados": number,"municipio_id": string,"recuperacao": number,"reprovados": number,"segmento": Database["public"]['Enums']["segmento"],"transferidos": number,"turma": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "abandono"?: number,"ano_escolar": number,"ano_letivo": number,"aprovados"?: number,"atualizado_em"?: string,"bimestre": number,"distorcao"?: number,"escola_id": string,"lancado_por"?: string | null,"matriculados": number,"municipio_id": string,"recuperacao"?: number,"reprovados"?: number,"segmento"?: never,"transferidos"?: number,"turma": string
+                  }
+                  Update: {
+                    "abandono"?: number,"ano_escolar"?: number,"ano_letivo"?: number,"aprovados"?: number,"atualizado_em"?: string,"bimestre"?: number,"distorcao"?: number,"escola_id"?: string,"lancado_por"?: string | null,"matriculados"?: number,"municipio_id"?: string,"recuperacao"?: number,"reprovados"?: number,"segmento"?: never,"transferidos"?: number,"turma"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "rendimento_turmas_escola_id_municipio_id_fkey"
+      columns: ["escola_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "escolas"
+      referencedColumns: ["id","municipio_id"]
+    }
+                  ]
                 },"resultados_aluno": {
                   Row: {
                     "aluno_id": string,"ano_escolar": number,"ano_letivo": number,"avaliacao_id": number,"componente": string,"criado_em": string,"edicao": string,"escola_id": string,"id": number,"municipio_id": string,"nivel": string | null,"percentual_acerto": number | null,"proficiencia": number | null,"segmento": Database["public"]['Enums']["segmento"],"turma_id": string | null
