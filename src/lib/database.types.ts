@@ -57,14 +57,14 @@ isOneToOne: false
                   ]
                 },"alunos": {
                   Row: {
-                    "ano_escolar_atual": number,"ativo": boolean,"codigo": string,"escola_id": string,"id": string,"municipio_id": string,"nome": string,"segmento": Database["public"]['Enums']["segmento"]
+                    "ano_escolar_atual": number,"ativo": boolean,"codigo": string,"escola_id": string,"id": string,"municipio_id": string,"nome": string,"responsavel": string | null,"segmento": Database["public"]['Enums']["segmento"],"telefone_responsavel": string | null,"turma_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "ano_escolar_atual": number,"ativo"?: boolean,"codigo": string,"escola_id": string,"id"?: string,"municipio_id": string,"nome": string,"segmento"?: never
+                    "ano_escolar_atual": number,"ativo"?: boolean,"codigo": string,"escola_id": string,"id"?: string,"municipio_id": string,"nome": string,"responsavel"?: string | null,"segmento"?: never,"telefone_responsavel"?: string | null,"turma_id"?: string | null
                   }
                   Update: {
-                    "ano_escolar_atual"?: number,"ativo"?: boolean,"codigo"?: string,"escola_id"?: string,"id"?: string,"municipio_id"?: string,"nome"?: string,"segmento"?: never
+                    "ano_escolar_atual"?: number,"ativo"?: boolean,"codigo"?: string,"escola_id"?: string,"id"?: string,"municipio_id"?: string,"nome"?: string,"responsavel"?: string | null,"segmento"?: never,"telefone_responsavel"?: string | null,"turma_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -73,6 +73,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "escolas"
       referencedColumns: ["id","municipio_id"]
+    },{
+      foreignKeyName: "alunos_turma_id_fkey"
+      columns: ["turma_id"]
+isOneToOne: false
+      referencedRelation: "turmas"
+      referencedColumns: ["id"]
     }
                   ]
                 },"audit_log": {
@@ -117,6 +123,72 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "avaliacoes_formacao_municipio_id_fkey"
+      columns: ["municipio_id"]
+isOneToOne: false
+      referencedRelation: "municipios"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"busca_ativa": {
+                  Row: {
+                    "aberto_em": string,"aluno_id": string,"criado_por": string | null,"encerrado_em": string | null,"escola_id": string,"id": string,"motivo": string | null,"municipio_id": string,"observacao": string | null,"retorno_em": string | null,"segmento": Database["public"]['Enums']["segmento"],"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aberto_em"?: string,"aluno_id": string,"criado_por"?: string | null,"encerrado_em"?: string | null,"escola_id": string,"id"?: string,"motivo"?: string | null,"municipio_id": string,"observacao"?: string | null,"retorno_em"?: string | null,"segmento": Database["public"]['Enums']["segmento"],"status"?: string
+                  }
+                  Update: {
+                    "aberto_em"?: string,"aluno_id"?: string,"criado_por"?: string | null,"encerrado_em"?: string | null,"escola_id"?: string,"id"?: string,"motivo"?: string | null,"municipio_id"?: string,"observacao"?: string | null,"retorno_em"?: string | null,"segmento"?: Database["public"]['Enums']["segmento"],"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "busca_ativa_aluno_id_municipio_id_fkey"
+      columns: ["aluno_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "alunos"
+      referencedColumns: ["id","municipio_id"]
+    },{
+      foreignKeyName: "busca_ativa_escola_id_municipio_id_fkey"
+      columns: ["escola_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "escolas"
+      referencedColumns: ["id","municipio_id"]
+    }
+                  ]
+                },"busca_ativa_acoes": {
+                  Row: {
+                    "caso_id": string,"criado_em": string,"criado_por": string | null,"data": string,"descricao": string,"escola_id": string,"id": string,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"],"tipo": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caso_id": string,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"descricao": string,"escola_id": string,"id"?: string,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"],"tipo": string
+                  }
+                  Update: {
+                    "caso_id"?: string,"criado_em"?: string,"criado_por"?: string | null,"data"?: string,"descricao"?: string,"escola_id"?: string,"id"?: string,"municipio_id"?: string,"segmento"?: Database["public"]['Enums']["segmento"],"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "busca_ativa_acoes_caso_id_fkey"
+      columns: ["caso_id"]
+isOneToOne: false
+      referencedRelation: "busca_ativa"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"busca_ativa_config": {
+                  Row: {
+                    "alerta_intervencao": number,"alerta_preventivo": number,"frequencia_minima": number,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alerta_intervencao"?: number,"alerta_preventivo"?: number,"frequencia_minima"?: number,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"]
+                  }
+                  Update: {
+                    "alerta_intervencao"?: number,"alerta_preventivo"?: number,"frequencia_minima"?: number,"municipio_id"?: string,"segmento"?: Database["public"]['Enums']["segmento"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "busca_ativa_config_municipio_id_fkey"
       columns: ["municipio_id"]
 isOneToOne: false
       referencedRelation: "municipios"
@@ -223,6 +295,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"familia_registros": {
+                  Row: {
+                    "aluno_id": string | null,"criado_por": string | null,"data": string,"escola_id": string,"esperados": number | null,"id": string,"municipio_id": string,"presentes": number | null,"resultado": string | null,"segmento": Database["public"]['Enums']["segmento"],"tipo": string,"titulo": string,"turma_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aluno_id"?: string | null,"criado_por"?: string | null,"data"?: string,"escola_id": string,"esperados"?: number | null,"id"?: string,"municipio_id": string,"presentes"?: number | null,"resultado"?: string | null,"segmento": Database["public"]['Enums']["segmento"],"tipo": string,"titulo": string,"turma_id"?: string | null
+                  }
+                  Update: {
+                    "aluno_id"?: string | null,"criado_por"?: string | null,"data"?: string,"escola_id"?: string,"esperados"?: number | null,"id"?: string,"municipio_id"?: string,"presentes"?: number | null,"resultado"?: string | null,"segmento"?: Database["public"]['Enums']["segmento"],"tipo"?: string,"titulo"?: string,"turma_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "familia_registros_aluno_id_municipio_id_fkey"
+      columns: ["aluno_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "alunos"
+      referencedColumns: ["id","municipio_id"]
+    },{
+      foreignKeyName: "familia_registros_escola_id_municipio_id_fkey"
+      columns: ["escola_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "escolas"
+      referencedColumns: ["id","municipio_id"]
+    },{
+      foreignKeyName: "familia_registros_turma_id_fkey"
+      columns: ["turma_id"]
+isOneToOne: false
+      referencedRelation: "turmas"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"frequencias": {
+                  Row: {
+                    "aluno_id": string,"ano_letivo": number,"atualizado_em": string,"aulas": number | null,"bimestre": number,"escola_id": string,"faltas": number,"faltas_consecutivas": number,"lancado_por": string | null,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "aluno_id": string,"ano_letivo": number,"atualizado_em"?: string,"aulas"?: number | null,"bimestre": number,"escola_id": string,"faltas"?: number,"faltas_consecutivas"?: number,"lancado_por"?: string | null,"municipio_id": string,"segmento": Database["public"]['Enums']["segmento"]
+                  }
+                  Update: {
+                    "aluno_id"?: string,"ano_letivo"?: number,"atualizado_em"?: string,"aulas"?: number | null,"bimestre"?: number,"escola_id"?: string,"faltas"?: number,"faltas_consecutivas"?: number,"lancado_por"?: string | null,"municipio_id"?: string,"segmento"?: Database["public"]['Enums']["segmento"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "frequencias_aluno_id_municipio_id_fkey"
+      columns: ["aluno_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "alunos"
+      referencedColumns: ["id","municipio_id"]
+    },{
+      foreignKeyName: "frequencias_escola_id_municipio_id_fkey"
+      columns: ["escola_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "escolas"
+      referencedColumns: ["id","municipio_id"]
+    }
+                  ]
                 },"habilidades_resultados": {
                   Row: {
                     "ano_escolar": number,"ano_letivo": number,"atualizado_em": string,"avaliacao": string,"bimestre": number | null,"componente": string,"descricao": string | null,"edicao": string,"escola_id": string,"habilidade": string,"id": string,"lancado_por": string | null,"municipio_id": string,"participantes": number | null,"percentual": number,"segmento": Database["public"]['Enums']["segmento"]
@@ -261,6 +391,26 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "municipios"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"inclusao_registros": {
+                  Row: {
+                    "acoes_inclusivas": number | null,"adaptacoes": number | null,"alunos_aee": number | null,"ano_letivo": number,"atualizado_em": string,"bimestre": number,"casos_bullying": number | null,"casos_violencia": number | null,"encaminhamentos": number | null,"escola_id": string,"lancado_por": string | null,"municipio_id": string,"observacao": string | null,"segmento": Database["public"]['Enums']["segmento"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acoes_inclusivas"?: number | null,"adaptacoes"?: number | null,"alunos_aee"?: number | null,"ano_letivo": number,"atualizado_em"?: string,"bimestre": number,"casos_bullying"?: number | null,"casos_violencia"?: number | null,"encaminhamentos"?: number | null,"escola_id": string,"lancado_por"?: string | null,"municipio_id": string,"observacao"?: string | null,"segmento": Database["public"]['Enums']["segmento"]
+                  }
+                  Update: {
+                    "acoes_inclusivas"?: number | null,"adaptacoes"?: number | null,"alunos_aee"?: number | null,"ano_letivo"?: number,"atualizado_em"?: string,"bimestre"?: number,"casos_bullying"?: number | null,"casos_violencia"?: number | null,"encaminhamentos"?: number | null,"escola_id"?: string,"lancado_por"?: string | null,"municipio_id"?: string,"observacao"?: string | null,"segmento"?: Database["public"]['Enums']["segmento"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "inclusao_registros_escola_id_municipio_id_fkey"
+      columns: ["escola_id","municipio_id"]
+isOneToOne: false
+      referencedRelation: "escolas"
+      referencedColumns: ["id","municipio_id"]
     }
                   ]
                 },"indicadores": {

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowRight, CalendarPlus, Crosshair, ListChecks, Megaphone, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CalendarPlus, Crosshair, ListChecks, Megaphone, SearchCheck, Sparkles } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { faixaKpi, Kpi } from '@/components/carta/acompanhamento'
@@ -16,6 +16,7 @@ import {
   ANOS_AF, chaveEdicao, COMPONENTES_AF, edicoesAf, evolucaoAf, faixaAf, INDICADORES_SUGERIDOS, mapaHabilidades, nomeEdicao, resumoIndicador, valorInd,
   useEscolasAf, useFichas, useHabilidades, useIndicadoresAf,
 } from '@/lib/anos-finais'
+import { alerta, ultimaFrequencia, useAlunos, useCasos, useConfig, useFrequencias } from '@/lib/alunos'
 import { useComunicados, useTarefas } from '@/lib/comunicacao'
 import { mensagemErro } from '@/lib/erros'
 import { podeGerir } from '@/lib/permissoes'
@@ -48,6 +49,14 @@ export default function VisaoAnosFinais() {
   const tarefas = (useTarefas().data ?? []).filter((t) => !t.segmento || t.segmento === 'anos_finais')
   const comunicados = useComunicados().data ?? []
   const gere = podeGerir(claims, 'anos_finais')
+  // Busca ativa: alunos em alerta sem caso aberto
+  const alunosAf = useAlunos().data ?? []
+  const freqUlt = ultimaFrequencia(useFrequencias().data ?? [])
+  const cfg = useConfig().data
+  const casosAf = useCasos().data ?? []
+  const comCaso = new Set(casosAf.filter((c) => c.status === 'aberto' || c.status === 'em_acompanhamento').map((c) => c.aluno_id))
+  const retornoDe = new Map(casosAf.filter((c) => c.status === 'retornou' && c.retorno_em).map((c) => [c.aluno_id, c.retorno_em!]))
+  const semCaso = cfg ? alunosAf.filter((a) => (!escola || a.escola_id === escola) && !comCaso.has(a.id) && alerta(freqUlt.get(a.id), cfg) && (!retornoDe.has(a.id) || freqUlt.get(a.id)!.atualizado_em.slice(0, 10) > retornoDe.get(a.id)!)).length : 0
 
   const nEscolas = escolas.data?.length ?? 0
   const alunos = (fichas.data ?? []).filter((f) => !escola || f.escola_id === escola).reduce((a, f) => a + (f.alunos ?? 0), 0)
@@ -67,6 +76,7 @@ export default function VisaoAnosFinais() {
   const lanc = ind.data?.lancamentos ?? []
 
   const alertas: { icone: ReactNode; texto: ReactNode; para: string }[] = []
+  if (semCaso) alertas.push({ icone: <SearchCheck />, texto: <><b>{semCaso}</b> {semCaso > 1 ? 'alunos em alerta de infrequência' : 'aluno em alerta de infrequência'} sem caso de busca ativa</>, para: '/anos-finais/busca-ativa' })
   if (criticas) alertas.push({ icone: <Crosshair />, texto: <><b>{criticas}</b> {criticas > 1 ? 'habilidades em nível crítico' : 'habilidade em nível crítico'} na última avaliação</>, para: '/anos-finais/saeb' })
   if (atrasadas) alertas.push({ icone: <ListChecks />, texto: <><b>{atrasadas}</b> {atrasadas > 1 ? 'tarefas atrasadas' : 'tarefa atrasada'} no plano de ação</>, para: '/anos-finais/plano' })
   if (naoLidos) alertas.push({ icone: <Megaphone />, texto: <><b>{naoLidos}</b> {naoLidos > 1 ? 'comunicados esperam' : 'comunicado espera'} sua leitura</>, para: '/anos-finais/comunicados' })

@@ -1,6 +1,6 @@
 import {
   Activity, BookOpenCheck, Building2, CalendarDays, ChartNoAxesCombined, GraduationCap,
-  Contact, Crosshair, LayoutDashboard, ListChecks, Map, Medal, Megaphone, NotebookPen, School, SquareKanban, Target, Trophy, Users,
+  Contact, Crosshair, HandHeart, HeartHandshake, LayoutDashboard, SearchCheck, UserRound, ListChecks, Map, Medal, Megaphone, NotebookPen, School, SquareKanban, Target, Trophy, Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Papel, Segmento } from './lib/supabase'
@@ -73,6 +73,10 @@ export const AREAS: Area[] = [
       { titulo: 'Visão geral', url: '/anos-finais', icone: LayoutDashboard },
       { titulo: 'Escolas', url: '/anos-finais/escolas', icone: School },
       { titulo: 'IDEB e SAEB 2027', url: '/anos-finais/saeb', icone: Crosshair },
+      { titulo: 'Alunos e frequência', url: '/anos-finais/alunos', icone: UserRound },
+      { titulo: 'Busca ativa', url: '/anos-finais/busca-ativa', icone: SearchCheck },
+      { titulo: 'Participação familiar', url: '/anos-finais/familia', icone: HeartHandshake },
+      { titulo: 'Inclusão', url: '/anos-finais/inclusao', icone: HandHeart },
       { titulo: 'Avaliações externas', url: '/anos-finais/avaliacoes', icone: ChartNoAxesCombined },
       { titulo: 'Indicadores e metas', url: '/anos-finais/metas', icone: Target },
       { titulo: 'Agenda', url: '/anos-finais/agenda', icone: CalendarDays },
@@ -101,6 +105,10 @@ export const AREAS: Area[] = [
       { titulo: 'Selo CNCA', url: '/escola/selo', icone: Medal },
       { titulo: 'Ficha · 6º ao 9º', url: '/escola/anos-finais', icone: School, soSegmento: 'anos_finais' },
       { titulo: 'Habilidades · SAEB', url: '/escola/saeb', icone: Crosshair, soSegmento: 'anos_finais' },
+      { titulo: 'Alunos e frequência', url: '/escola/alunos', icone: UserRound, soSegmento: 'anos_finais' },
+      { titulo: 'Busca ativa', url: '/escola/busca-ativa', icone: SearchCheck, soSegmento: 'anos_finais' },
+      { titulo: 'Participação familiar', url: '/escola/familia', icone: HeartHandshake, soSegmento: 'anos_finais' },
+      { titulo: 'Inclusão', url: '/escola/inclusao', icone: HandHeart, soSegmento: 'anos_finais' },
     ],
   },
 ]

@@ -18,6 +18,7 @@ import {
   chaveEdicao, COMPONENTES_AF, edicoesAf, evolucaoAf, mapaHabilidades, nomeEdicao, resumoIndicador, valorInd,
   useEscolasAf, useFichas, useHabilidades, useIndicadoresAf, type Ficha,
 } from '@/lib/anos-finais'
+import { useAlunos, useTurmas } from '@/lib/alunos'
 import { fmtTel, NOME_PAPEL, STATUS, useContatos, useTarefas, whatsapp } from '@/lib/comunicacao'
 import { useMunicipio, useResultadosEscola } from '@/lib/dados'
 import { mensagemErro } from '@/lib/erros'
@@ -31,6 +32,8 @@ export default function EscolaAnosFinais() {
   const { id: param } = useParams()
   const id = param ?? claims?.escolaId ?? ''
   const escolas = useEscolasAf()
+  const alunosCad = useAlunos().data ?? []
+  const turmasCad = useTurmas().data ?? []
   const fichas = useFichas()
   const hab = useHabilidades()
   const ind = useIndicadoresAf()
@@ -42,6 +45,9 @@ export default function EscolaAnosFinais() {
 
   const escola = escolas.data?.find((e) => e.id === id)
   const ficha = fichas.data?.find((f) => f.escola_id === id)
+  // Com alunos cadastrados, os números saem do cadastro (lançado uma vez); senão, da ficha
+  const nAlunos = alunosCad.filter((a) => a.escola_id === id).length
+  const nTurmas = turmasCad.filter((t) => t.escola_id === id).length
   const linhas = (hab.data ?? []).filter((r) => r.escola_id === id)
   const ultima = edicoesAf(linhas).at(-1)
   const mapa = mapaHabilidades(linhas.filter((r) => ultima && chaveEdicao(r) === ultima.chave && r.componente === componente))
@@ -61,8 +67,8 @@ export default function EscolaAnosFinais() {
       />
 
       <dl className={faixaKpi}>
-        <Kpi rotulo="Alunos" valor={ficha?.alunos != null ? fmtInt(ficha.alunos) : '—'} />
-        <Kpi rotulo="Turmas" valor={ficha?.turmas ?? '—'} />
+        <Kpi rotulo="Alunos" valor={nAlunos ? fmtInt(nAlunos) : ficha?.alunos != null ? fmtInt(ficha.alunos) : '—'} nota={nAlunos ? 'cadastrados' : undefined} />
+        <Kpi rotulo="Turmas" valor={nTurmas || (ficha?.turmas ?? '—')} />
         <Kpi rotulo="Professores" valor={ficha?.professores ?? '—'} />
         <Kpi rotulo="IDEB 9º ano" valor={historico.at(-1) ? fmt(Number(historico.at(-1)!.valor)) : '—'} nota={historico.at(-1)?.edicao} />
       </dl>
