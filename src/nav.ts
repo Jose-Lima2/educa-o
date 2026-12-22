@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpenCheck, ChartColumnIncreasing, Building2, ClipboardList, Inbox, LibraryBig, CalendarDays, ChartNoAxesCombined, GraduationCap,
+  Activity, BookOpenCheck, FileChartColumn, ChartColumnIncreasing, Building2, ClipboardList, Inbox, LibraryBig, CalendarDays, ChartNoAxesCombined, GraduationCap,
   Contact, Crosshair, HandHeart, HeartHandshake, LayoutDashboard, SearchCheck, UserRound, ListChecks, Map, Medal, Megaphone, NotebookPen, School, SquareKanban, Target, Trophy, Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -78,6 +78,7 @@ export const AREAS: Area[] = [
       { titulo: 'Participação familiar', url: '/anos-finais/familia', icone: HeartHandshake },
       { titulo: 'Inclusão', url: '/anos-finais/inclusao', icone: HandHeart },
       { titulo: 'Rendimento escolar', url: '/anos-finais/rendimento', icone: ChartColumnIncreasing },
+      { titulo: 'Relatórios', url: '/anos-finais/relatorios', icone: FileChartColumn },
       { titulo: 'Avaliações externas', url: '/anos-finais/avaliacoes', icone: ChartNoAxesCombined },
       { titulo: 'Indicadores e metas', url: '/anos-finais/metas', icone: Target },
       { titulo: 'Agenda', url: '/anos-finais/agenda', icone: CalendarDays },
@@ -114,6 +115,7 @@ export const AREAS: Area[] = [
       { titulo: 'Participação familiar', url: '/escola/familia', icone: HeartHandshake, soSegmento: 'anos_finais' },
       { titulo: 'Inclusão', url: '/escola/inclusao', icone: HandHeart, soSegmento: 'anos_finais' },
       { titulo: 'Rendimento escolar', url: '/escola/rendimento', icone: ChartColumnIncreasing, soSegmento: 'anos_finais' },
+      { titulo: 'Relatórios', url: '/escola/relatorios', icone: FileChartColumn, soSegmento: 'anos_finais' },
       { titulo: 'Fichas e relatórios', url: '/escola/duplas', icone: ClipboardList, soSegmento: 'anos_finais' },
       { titulo: 'Planejamento da rede', url: '/escola/planejamento', icone: LibraryBig, soSegmento: 'anos_finais' },
       { titulo: 'Solicitações à SEMED', url: '/escola/solicitacoes', icone: Inbox, soSegmento: 'anos_finais' },
