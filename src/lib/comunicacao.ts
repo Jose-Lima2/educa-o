@@ -5,7 +5,7 @@ import { useSessao } from './sessao'
 import { supabase, type Papel, type Segmento } from './supabase'
 
 export type Contato = { user_id: string; nome: string | null; papel: Papel; segmento: Segmento | null; escola_id: string | null; telefone: string | null; email: string | null }
-export type Comunicado = Tables<'comunicados'> & { leituras: { user_id: string; lido_em: string }[] }
+export type Comunicado = Tables<'comunicados'> & { leituras: { user_id: string; lido_em: string; resposta: string | null }[] }
 export type Tarefa = Tables<'tarefas'> & { reuniao: { titulo: string } | null }
 export type Status = Tarefa['status']
 
@@ -47,7 +47,7 @@ export function useComunicados() {
     queryKey: ['comunicados', m],
     enabled: !!m,
     queryFn: async () => {
-      const { data, error } = await supabase.from('comunicados').select('*, leituras:comunicado_leituras(user_id, lido_em)')
+      const { data, error } = await supabase.from('comunicados').select('*, leituras:comunicado_leituras(user_id, lido_em, resposta)')
         .eq('municipio_id', m!).order('criado_em', { ascending: false }).limit(100)
       if (error) throw error
       return data as Comunicado[]

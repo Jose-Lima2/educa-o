@@ -1,5 +1,5 @@
 import {
-  Activity, BookOpenCheck, Building2, CalendarDays, ChartNoAxesCombined, GraduationCap,
+  Activity, BookOpenCheck, Building2, ClipboardList, Inbox, LibraryBig, CalendarDays, ChartNoAxesCombined, GraduationCap,
   Contact, Crosshair, HandHeart, HeartHandshake, LayoutDashboard, SearchCheck, UserRound, ListChecks, Map, Medal, Megaphone, NotebookPen, School, SquareKanban, Target, Trophy, Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -81,6 +81,9 @@ export const AREAS: Area[] = [
       { titulo: 'Indicadores e metas', url: '/anos-finais/metas', icone: Target },
       { titulo: 'Agenda', url: '/anos-finais/agenda', icone: CalendarDays },
       { titulo: 'Comunicados', url: '/anos-finais/comunicados', icone: Megaphone },
+      { titulo: 'Solicitações das escolas', url: '/anos-finais/solicitacoes', icone: Inbox },
+      { titulo: 'Duplas gestoras', url: '/anos-finais/duplas', icone: ClipboardList },
+      { titulo: 'Planejamento unificado', url: '/anos-finais/planejamento', icone: LibraryBig },
       { titulo: 'Plano de ação', url: '/anos-finais/plano', icone: ListChecks },
       { titulo: 'Contatos', url: '/anos-finais/contatos', icone: Contact },
       { titulo: 'Rotinas semanais', url: '/anos-finais/rotinas', icone: NotebookPen },
@@ -109,6 +112,9 @@ export const AREAS: Area[] = [
       { titulo: 'Busca ativa', url: '/escola/busca-ativa', icone: SearchCheck, soSegmento: 'anos_finais' },
       { titulo: 'Participação familiar', url: '/escola/familia', icone: HeartHandshake, soSegmento: 'anos_finais' },
       { titulo: 'Inclusão', url: '/escola/inclusao', icone: HandHeart, soSegmento: 'anos_finais' },
+      { titulo: 'Fichas e relatórios', url: '/escola/duplas', icone: ClipboardList, soSegmento: 'anos_finais' },
+      { titulo: 'Planejamento da rede', url: '/escola/planejamento', icone: LibraryBig, soSegmento: 'anos_finais' },
+      { titulo: 'Solicitações à SEMED', url: '/escola/solicitacoes', icone: Inbox, soSegmento: 'anos_finais' },
     ],
   },
 ]
