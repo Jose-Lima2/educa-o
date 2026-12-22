@@ -18,8 +18,9 @@ const config = { lp: { label: 'Língua Portuguesa', color: 'var(--chart-1)' }, m
 type Aba = 'IDEB' | 'SAEB' | 'SISPAE'
 const ETAPAS = { 5: 'Anos iniciais (5º ano)', 9: 'Anos finais (9º ano)' }
 
-export default function Avaliacoes() {
-  const [aba, setAba] = useState<Aba>('SISPAE')
+export default function Avaliacoes({ etapa = 5 }: { etapa?: 5 | 9 }) {
+  // Anos finais abrem direto no IDEB do 9º ano
+  const [aba, setAba] = useState<Aba>(etapa === 9 ? 'IDEB' : 'SISPAE')
   return (
     <>
       <CabecalhoPagina
@@ -35,7 +36,7 @@ export default function Avaliacoes() {
           </Tabs>
         }
       />
-      {aba === 'IDEB' ? <Ideb /> : aba === 'SAEB' ? <Saeb /> : <Sispae />}
+      {aba === 'IDEB' ? <Ideb inicial={etapa} /> : aba === 'SAEB' ? <Saeb inicial={etapa} /> : <Sispae />}
     </>
   )
 }
@@ -102,8 +103,8 @@ function BlocoEscolas({ titulo, descricao, pontos, referencia, unidade, escala, 
   )
 }
 
-function Ideb() {
-  const [etapa, setEtapa] = useState(5)
+function Ideb({ inicial }: { inicial: number }) {
+  const [etapa, setEtapa] = useState(inicial)
   const rede = useResultadosRede('IDEB')
   const metas = useMetasRede('IDEB')
   const esc = useResultadosEscola('IDEB', { ano: etapa })
@@ -144,8 +145,8 @@ function Ideb() {
   )
 }
 
-function Saeb() {
-  const [etapa, setEtapa] = useState(5)
+function Saeb({ inicial }: { inicial: number }) {
+  const [etapa, setEtapa] = useState(inicial)
   const rede = useResultadosRede('SAEB')
   const esc = useResultadosEscola('SAEB', { ano: etapa, componente: 'lingua_portuguesa' })
   if (rede.isLoading) return <Skeleton className="h-96" />

@@ -1,12 +1,13 @@
 import {
   Activity, BookOpenCheck, Building2, CalendarDays, ChartNoAxesCombined, GraduationCap,
-  Contact, LayoutDashboard, ListChecks, Map, Medal, Megaphone, NotebookPen, School, SquareKanban, Target, Trophy, Users,
+  Contact, Crosshair, LayoutDashboard, ListChecks, Map, Medal, Megaphone, NotebookPen, School, SquareKanban, Target, Trophy, Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { Papel } from './lib/supabase'
+import type { Papel, Segmento } from './lib/supabase'
 
-export type ItemNav = { titulo: string; url: string; icone: LucideIcon; filhos?: { titulo: string; url: string }[] }
-export type Area = { id: 'dono' | 'rede' | 'anos-iniciais' | 'escola'; titulo: string; subtitulo: string; base: string; itens: ItemNav[]; papeis: Papel[] }
+// soSegmento: o diretor só vê o item se a escola dele atende esse segmento
+export type ItemNav = { titulo: string; url: string; icone: LucideIcon; filhos?: { titulo: string; url: string }[]; soSegmento?: Segmento }
+export type Area = { id: 'dono' | 'rede' | 'anos-iniciais' | 'anos-finais' | 'escola'; titulo: string; subtitulo: string; base: string; itens: ItemNav[]; papeis: Papel[] }
 
 export const AREAS: Area[] = [
   {
@@ -67,6 +68,29 @@ export const AREAS: Area[] = [
     ],
   },
   {
+    id: 'anos-finais', titulo: 'Anos finais', subtitulo: 'Coordenação · 6º ao 9º ano', base: '/anos-finais', papeis: ['dono', 'secretario', 'gerente', 'coordenador'],
+    itens: [
+      { titulo: 'Visão geral', url: '/anos-finais', icone: LayoutDashboard },
+      { titulo: 'Escolas', url: '/anos-finais/escolas', icone: School },
+      { titulo: 'IDEB e SAEB 2027', url: '/anos-finais/saeb', icone: Crosshair },
+      { titulo: 'Avaliações externas', url: '/anos-finais/avaliacoes', icone: ChartNoAxesCombined },
+      { titulo: 'Indicadores e metas', url: '/anos-finais/metas', icone: Target },
+      { titulo: 'Agenda', url: '/anos-finais/agenda', icone: CalendarDays },
+      { titulo: 'Comunicados', url: '/anos-finais/comunicados', icone: Megaphone },
+      { titulo: 'Plano de ação', url: '/anos-finais/plano', icone: ListChecks },
+      { titulo: 'Contatos', url: '/anos-finais/contatos', icone: Contact },
+      { titulo: 'Rotinas semanais', url: '/anos-finais/rotinas', icone: NotebookPen },
+      { titulo: 'Escolas e acessos', url: '/anos-finais/equipe', icone: Users },
+      {
+        titulo: 'Formações', url: '/anos-finais/formacoes', icone: GraduationCap,
+        filhos: [
+          { titulo: 'Calendário de formações', url: '/anos-finais/formacoes/calendario' },
+          { titulo: 'Palestrantes', url: '/anos-finais/formacoes/palestrantes' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'escola', titulo: 'Minha escola', subtitulo: 'Direção escolar', base: '/escola', papeis: ['diretor'],
     itens: [
       { titulo: 'Metas e resultados', url: '/escola', icone: Target },
@@ -75,12 +99,18 @@ export const AREAS: Area[] = [
       { titulo: 'Tarefas', url: '/escola/plano', icone: ListChecks },
       { titulo: 'Contatos', url: '/escola/contatos', icone: Contact },
       { titulo: 'Selo CNCA', url: '/escola/selo', icone: Medal },
+      { titulo: 'Ficha · 6º ao 9º', url: '/escola/anos-finais', icone: School, soSegmento: 'anos_finais' },
+      { titulo: 'Habilidades · SAEB', url: '/escola/saeb', icone: Crosshair, soSegmento: 'anos_finais' },
     ],
   },
 ]
 
 
-export function areasDoPapel(papel: Papel | undefined, segmento?: string) {
+const AREA_DO_SEGMENTO: Record<string, Area['id']> = { anos_iniciais: 'anos-iniciais', anos_finais: 'anos-finais' }
+
+export function areasDoPapel(papel: Papel | undefined, segmento?: string, escolaSegmentos: string[] = []) {
   if (!papel) return []
-  return AREAS.filter((a) => a.papeis.includes(papel) && (papel !== 'coordenador' || (a.id === 'anos-iniciais' && segmento === 'anos_iniciais')))
+  return AREAS
+    .filter((a) => a.papeis.includes(papel) && (papel !== 'coordenador' || a.id === AREA_DO_SEGMENTO[segmento ?? '']))
+    .map((a) => papel !== 'diretor' ? a : { ...a, itens: a.itens.filter((i) => !i.soSegmento || escolaSegmentos.includes(i.soSegmento)) })
 }

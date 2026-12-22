@@ -24,7 +24,7 @@ export function Shell() {
   const outlet = useOutlet()
   const reduzir = useReducedMotion()
   const { sessao, claims } = useSessao()
-  const areas = areasDoPapel(claims?.papel, claims?.segmento)
+  const areas = areasDoPapel(claims?.papel, claims?.segmento, claims?.escolaSegmentos)
   const area = areas.find((a) => pathname.startsWith(a.base) && a.base !== '/dono') ?? areas.find((a) => pathname.startsWith(a.base)) ?? areas[0]
   const atual = pathname === '/configuracoes' ? 'Configurações' : area ? achar(area, pathname) : undefined
   const municipio = useMunicipio()

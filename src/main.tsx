@@ -23,7 +23,7 @@ async function inicioDoPapel() {
   const { data } = await supabase.auth.getSession()
   if (!data.session) return redirect('/login')
   const c = lerClaims(data.session.access_token)
-  const area = areasDoPapel(c.papel, c.segmento)[0]
+  const area = areasDoPapel(c.papel, c.segmento, c.escolaSegmentos)[0]
   return redirect(area ? area.base : '/sem-acesso')
 }
 
@@ -80,6 +80,22 @@ const router = createBrowserRouter([
       { path: '/anos-iniciais/equipe', lazy: pagina(() => import('./routes/paginas/equipe')) },
       { path: '/anos-iniciais/selo', lazy: pagina(() => import('./routes/paginas/selo')) },
       { path: '/escola/selo', lazy: pagina(() => import('./routes/paginas/selo')) },
+      { path: '/anos-finais', lazy: pagina(() => import('./routes/paginas/af-visao')) },
+      { path: '/anos-finais/escolas', lazy: pagina(() => import('./routes/paginas/af-escolas')) },
+      { path: '/anos-finais/escolas/:id', lazy: pagina(() => import('./routes/paginas/af-escola')) },
+      { path: '/anos-finais/saeb', lazy: pagina(() => import('./routes/paginas/af-saeb')) },
+      { path: '/anos-finais/avaliacoes', lazy: pagina(() => import('./routes/paginas/avaliacoes'), { etapa: 9 }) },
+      { path: '/anos-finais/metas', lazy: pagina(() => import('./routes/paginas/metas-coordenacao'), { segmento: 'anos_finais' as const }) },
+      { path: '/anos-finais/agenda', lazy: pagina(() => import('./routes/paginas/agenda'), { segmento: 'anos_finais' as const }) },
+      { path: '/anos-finais/comunicados', lazy: pagina(() => import('./routes/paginas/comunicados')) },
+      { path: '/anos-finais/plano', lazy: pagina(() => import('./routes/paginas/plano')) },
+      { path: '/anos-finais/contatos', lazy: pagina(() => import('./routes/paginas/contatos')) },
+      { path: '/anos-finais/rotinas', lazy: pagina(() => import('./routes/paginas/rotinas'), { segmento: 'anos_finais' as const }) },
+      { path: '/anos-finais/equipe', lazy: pagina(() => import('./routes/paginas/equipe')) },
+      { path: '/anos-finais/formacoes/calendario', lazy: pagina(() => import('./routes/paginas/agenda'), { segmento: 'anos_finais' as const, soFormacoes: true }) },
+      { path: '/anos-finais/formacoes/palestrantes', lazy: pagina(() => import('./routes/paginas/palestrantes'), { segmento: 'anos_finais' as const }) },
+      { path: '/escola/anos-finais', lazy: pagina(() => import('./routes/paginas/af-escola')) },
+      { path: '/escola/saeb', lazy: pagina(() => import('./routes/paginas/af-saeb')) },
       { path: '/configuracoes', lazy: pagina(() => import('./routes/paginas/configuracoes')) },
     ],
   },
