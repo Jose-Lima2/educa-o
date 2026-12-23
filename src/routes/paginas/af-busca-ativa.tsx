@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, MessageCircle, Plus, Settings2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { faixaKpi, Kpi } from '@/components/carta/acompanhamento'
+import { AnaliseIA } from '@/components/carta/analise-ia'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
 import { Campo, ErroForm, Seletor } from '@/components/carta/campo'
 import { fmt } from '@/components/carta/escala'
@@ -74,6 +75,20 @@ export default function BuscaAtiva() {
     setAberto(data.id)
   }
 
+  // Para a IA: só contagens (sem nomes, telefones ou qualquer dado pessoal de aluno)
+  const contar = (chaves: string[]) => chaves.reduce<Record<string, number>>((m, k) => ({ ...m, [k]: (m[k] ?? 0) + 1 }), {})
+  const resumoIA = {
+    alertas_intervencao: alertas.filter((x) => x.nivel === 'intervencao').length,
+    alertas_preventivos: alertas.filter((x) => x.nivel === 'preventivo').length,
+    casos_em_andamento: emAndamento.length, retornaram: retornaram.length, voltaram_a_faltar: recaida.length,
+    casos_por_motivo: contar(lista.map((c) => c.motivo ?? 'nao_informado')),
+    casos_abertos_por_mes: contar(lista.map((c) => c.aberto_em.slice(0, 7))),
+    por_escola: escola ? undefined : (escolas.data ?? []).map((e) => {
+      const l = lista.filter((c) => c.escola_id === e.id)
+      return { escola: e.nome, casos: l.length, em_andamento: l.filter((c) => c.status === 'aberto' || c.status === 'em_acompanhamento').length, retornaram: l.filter((c) => c.status === 'retornou').length }
+    }).filter((x) => x.casos),
+    criterios: config && { faltas_seguidas_intervencao: config.alerta_intervencao, faltas_seguidas_preventivo: config.alerta_preventivo, frequencia_minima: config.frequencia_minima },
+  }
   const nomeTurma = (a?: Aluno) => [a?.turma_id ? turma.get(a.turma_id) : undefined, escola ? undefined : nomeEscola.get(a?.escola_id ?? '')].filter(Boolean).join(' · ')
 
   return (
@@ -98,6 +113,7 @@ export default function BuscaAtiva() {
         <Kpi rotulo="Retornaram à escola" valor={retornaram.length} nota={recaida.length ? `${recaida.length} faltando de novo` : 'acompanhando a permanência'} />
       </dl>
       <ErroForm>{erro}</ErroForm>
+      {lista.length > 0 && <div className="mb-5"><AnaliseIA key={escola} recurso="busca_ativa" titulo={`Busca ativa · ${escola ? nomeEscola.get(escola) : 'rede'}`} dados={resumoIA} /></div>}
 
       {alunos.isLoading || casos.isLoading ? <Skeleton className="h-80" /> : !alunos.data?.length ? (
         <Vazio titulo="Nenhum aluno cadastrado">Importe os alunos e lance a frequência em Alunos e frequência: os alertas aparecem aqui sozinhos.</Vazio>

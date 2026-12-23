@@ -494,6 +494,7 @@
   // Convites: o JWT é validado dentro da função (getUser), por isso verify_jwt fica desligado.
   "functions": {
     "convites": { "verify_jwt": false },
-    "importar": { "verify_jwt": false }
+    "importar": { "verify_jwt": false },
+    "assistente": { "verify_jwt": false }
   }
 }

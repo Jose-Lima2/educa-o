@@ -1,5 +1,6 @@
 import { FileSpreadsheet, FileText, Printer } from 'lucide-react'
 import { useState } from 'react'
+import { AnaliseIA, TextoIA } from '@/components/carta/analise-ia'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
 import { ErroForm, Seletor } from '@/components/carta/campo'
 import { Button } from '@/components/ui/button'
@@ -27,11 +28,15 @@ export default function Relatorios() {
   const [ano, setAno] = useState(ANO_LETIVO)
   const [escola, setEscola] = useState(escolas.length === 1 ? escolas[0]!.id : '')
   const [erro, setErro] = useState<string | null>(null)
+  const [ia, setIa] = useState<{ chave: string; texto: string } | null>(null)
   const dados = useDadosRelatorio(ano)
 
   const i = intervalo(tipo, ano, n)
   const unica = escolas.length === 1 ? escolas[0]!.id : escola
-  const secoes = dados.data ? montarRelatorio(dados.data, i, escolas, unica || null, config) : []
+  const base = dados.data ? montarRelatorio(dados.data, i, escolas, unica || null, config) : []
+  // A análise da IA vale só para o recorte em que foi gerada e entra no PDF, Word e Excel
+  const chave = `${tipo}-${n}-${ano}-${unica}`
+  const secoes = ia?.chave === chave ? [...base, { titulo: 'Análise do assistente de IA', resumo: [], texto: ia.texto, nota: 'Gerada por IA a partir dos números deste relatório. Revisada pela equipe antes do uso oficial.' }] : base
   const escopo = unica ? escolas.find((e) => e.id === unica)?.nome ?? 'Escola' : 'Anos finais da rede municipal'
   const titulo = `Relatório ${tipo === 'anual' ? 'anual' : tipo === 'mes' ? 'mensal' : tipo === 'bimestre' ? 'bimestral' : 'semestral'} · ${escopo}`
   const subtitulo = `${municipio?.nome ?? ''} · 6º ao 9º ano · ${i.nome} · gerado em ${new Date().toLocaleDateString('pt-BR')}`
@@ -73,6 +78,8 @@ export default function Relatorios() {
         )}
       </div>
       <ErroForm>{erro}</ErroForm>
+
+      {base.length > 0 && <div className="mb-5"><AnaliseIA key={chave} recurso="relatorio" titulo={`${titulo} · ${i.nome}`} dados={base} onTexto={(t) => setIa(t ? { chave, texto: t } : null)} /></div>}
 
       {dados.isLoading ? <Skeleton className="h-[60svh]" /> : dados.error ? <ErroForm>Não foi possível carregar os dados do relatório.</ErroForm> : (
         <article id="relatorio" className="cartao grid gap-8 p-6 sm:p-10 print:p-0 print:shadow-none">
@@ -122,6 +129,7 @@ export default function Relatorios() {
                   </table>
                 </div>
               )}
+              {s.texto && <TextoIA texto={s.texto} />}
               {s.nota && <p className="text-xs text-muted-foreground">{s.nota}</p>}
             </section>
           ))}

@@ -14,6 +14,8 @@ export type Secao = {
   tabela?: { colunas: string[]; linhas: (string | number)[][] }
   barras?: { rotulo: string; valor: number }[]
   nota?: string
+  // Texto corrido (ex.: análise do assistente de IA)
+  texto?: string
 }
 export type TipoPeriodo = 'mes' | 'bimestre' | 'semestre' | 'anual'
 
@@ -231,7 +233,7 @@ function baixar(blob: Blob, nome: string) {
 // Word abre documentos HTML; o arquivo sai como .doc editável
 export function exportarWord(titulo: string, subtitulo: string, secoes: Secao[]) {
   const tabela = (s: Secao) => s.tabela ? `<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-size:10pt"><tr>${s.tabela.colunas.map((c) => `<th style="background:#eef2f7;text-align:left">${esc(c)}</th>`).join('')}</tr>${s.tabela.linhas.map((l) => `<tr>${l.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</table>` : ''
-  const corpo = secoes.map((s) => `<h2>${esc(s.titulo)}</h2><table cellpadding="3" style="font-size:11pt">${s.resumo.map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>${s.tabela ? '<br>' + tabela(s) : ''}${s.nota ? `<p><i>${esc(s.nota)}</i></p>` : ''}`).join('')
+  const corpo = secoes.map((s) => `<h2>${esc(s.titulo)}</h2><table cellpadding="3" style="font-size:11pt">${s.resumo.map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>${s.tabela ? '<br>' + tabela(s) : ''}${s.nota ? `<p><i>${esc(s.nota)}</i></p>` : ''}${s.texto ? s.texto.split('\n').filter((l) => l.trim()).map((l) => `<p>${esc(l.replace(/\*\*/g, ''))}</p>`).join('') : ''}`).join('')
   const html = `<html><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>body{font-family:Calibri,Arial,sans-serif}h1{font-size:18pt}h2{font-size:14pt;margin-top:18pt}</style></head><body><h1>${esc(titulo)}</h1><p>${esc(subtitulo)}</p>${corpo}</body></html>`
   baixar(new Blob(['﻿', html], { type: 'application/msword' }), `${nomeArquivo(titulo)}.doc`)
 }
@@ -240,7 +242,7 @@ export function exportarWord(titulo: string, subtitulo: string, secoes: Secao[])
 export async function exportarExcel(titulo: string, subtitulo: string, secoes: Secao[]) {
   const { default: writeXlsxFile } = await import('write-excel-file/browser')
   const negrito = (v: string) => ({ value: v, fontWeight: 'bold' as const })
-  const resumo = [[negrito(titulo)], [subtitulo], [], ...secoes.flatMap((s) => [[negrito(s.titulo)], ...s.resumo.map(([k, v]) => [k, v]), []])]
+  const resumo = [[negrito(titulo)], [subtitulo], [], ...secoes.flatMap((s) => [[negrito(s.titulo)], ...s.resumo.map(([k, v]) => [k, v]), ...(s.texto ?? '').split('\n').filter((l) => l.trim()).map((l) => [l.replace(/\*\*/g, '')]), []])]
   const abas = secoes.filter((s) => s.tabela).map((s) => ({ sheet: s.titulo.replace(/[[\]:*?/\\]/g, '').slice(0, 31), data: [s.tabela!.colunas.map(negrito), ...s.tabela!.linhas], columns: s.tabela!.colunas.map((_, k) => ({ width: k ? 16 : 44 })) }))
   const blob = await writeXlsxFile([{ sheet: 'Resumo', data: resumo, columns: [{ width: 48 }, { width: 60 }] }, ...abas]).toBlob()
   baixar(blob, `${nomeArquivo(titulo)}.xlsx`)

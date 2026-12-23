@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
 import { faixaKpi, Kpi } from '@/components/carta/acompanhamento'
+import { AnaliseIA } from '@/components/carta/analise-ia'
 import { CabecalhoPagina } from '@/components/carta/cabecalho'
 import { Campo, ErroForm, Seletor } from '@/components/carta/campo'
 import { fmt } from '@/components/carta/escala'
@@ -203,6 +204,23 @@ export default function Rendimento() {
               </table>
             </div>
           </Painel>
+        </div>
+      )}
+
+      {!vazio && (
+        <div className="mt-5">
+          <AnaliseIA
+            key={`${ano}-${periodo}-${escola}`}
+            recurso="rendimento"
+            titulo={`Rendimento ${PERIODOS[periodo]} de ${ano}${escola ? ` · ${nomeEscola.get(escola)}` : ' · rede'}`}
+            dados={{
+              periodo: `${PERIODOS[periodo]} de ${ano}`,
+              taxas_em_percentual: t, mesmo_periodo_ano_anterior: tAntes,
+              [escola ? 'por_turma' : 'por_escola']: grupos.map((g) => ({ nome: g.nome, ...taxas(g.l) })).filter((g) => 'aprovacao' in g),
+              por_componente: Object.entries(COMPONENTES).map(([k, nome]) => ({ componente: nome, ...notas(compsP.filter((r) => r.componente === k)) })).filter((c) => Object.keys(c).length > 1),
+              onde_intervir: intervir.map((x) => ({ escola: nomeEscola.get(x.r.escola_id), turma: x.r.turma, componente: COMPONENTES[x.r.componente] ?? x.r.componente, media: x.r.media, abaixo_da_media_pct: Math.round(x.abaixo) })),
+            }}
+          />
         </div>
       )}
 

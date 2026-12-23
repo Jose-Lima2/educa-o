@@ -393,6 +393,26 @@ isOneToOne: false
       referencedColumns: ["id","municipio_id"]
     }
                   ]
+                },"ia_uso": {
+                  Row: {
+                    "criado_em": string,"id": number,"municipio_id": string | null,"ok": boolean,"recurso": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "criado_em"?: string,"id"?: never,"municipio_id"?: string | null,"ok"?: boolean,"recurso": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "criado_em"?: string,"id"?: never,"municipio_id"?: string | null,"ok"?: boolean,"recurso"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ia_uso_municipio_id_fkey"
+      columns: ["municipio_id"]
+isOneToOne: false
+      referencedRelation: "municipios"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"importacoes": {
                   Row: {
                     "concluido_em": string | null,"erro": string | null,"fonte": string,"id": number,"iniciado_em": string,"iniciado_por": string | null,"municipio_id": string | null,"resumo": Json | null,"status": string
